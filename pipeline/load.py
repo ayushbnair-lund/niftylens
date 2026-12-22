@@ -1,13 +1,16 @@
 """Step 3 of the pipeline: save the results in the Postgres database (Neon).
 
-The database address comes from the DATABASE_URL environment variable, never
-from the code. Running the pipeline twice updates rows instead of duplicating
+The database address is a secret called DATABASE_URL. It comes from the
+environment (on GitHub) or from .env.local (on your Mac), never from the code. Running the pipeline twice updates rows instead of duplicating
 them.
 """
 
 import os
+from pathlib import Path
 
 import psycopg
+
+ENV_FILE = Path(__file__).parent.parent / ".env.local"
 
 # The tables from CLAUDE.md that the pipeline fills.
 CREATE_TABLES = """
@@ -107,8 +110,18 @@ KEYS = {
 }
 
 
+def read_env_file(path, name):
+    """Finds NAME=value in a .env file, or None if it isn't there."""
+    if path.exists():
+        for line in path.read_text().splitlines():
+            key, _, value = line.partition("=")
+            if key.strip() == name:
+                return value.strip().strip("\"'")
+    return None
+
+
 def database_url():
-    url = os.environ.get("DATABASE_URL")
+    url = os.environ.get("DATABASE_URL") or read_env_file(ENV_FILE, "DATABASE_URL")
     if not url:
         raise SystemExit("DATABASE_URL is not set, so there is nowhere to save.")
     return url
