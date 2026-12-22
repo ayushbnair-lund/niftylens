@@ -1,10 +1,8 @@
-// Company list: GET /api/companies
-//
-// The search box on the home page will use this. It will read the companies
-// table in the database. Status 501 means "not implemented".
+import { connection } from "next/server";
+import { getCompanies } from "@/lib/companies";
+
+// Company list for the search box: GET /api/companies
 export async function GET() {
-  return Response.json(
-    { error: "The company list is not built yet." },
-    { status: 501 },
-  );
+  await connection(); // read the database on each visit, not when the site is built
+  return Response.json(await getCompanies());
 }

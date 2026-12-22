@@ -8,6 +8,7 @@
   --muted: #8f8f8f;
   --line: #262626;
   --accent: #ff7a1a;
+  --chart: #e8690b; /* the accent, slightly darker so bars aren't glaring */
 }
 
 /* Makes the colours above usable as Tailwind classes, e.g. "text-accent". */
@@ -17,6 +18,7 @@
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-chart: var(--chart);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -25,4 +27,33 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* "Download as PDF" prints the page. Paper is white, so the colours flip. */
+@media print {
+  :root {
+    --background: #ffffff;
+    --foreground: #111111;
+    --muted: #555555;
+    --line: #cccccc;
+    --accent: #b34700;
+  }
+  body {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  /* Shrinks the charts to fit the paper, and hides any open tooltip. */
+  .recharts-responsive-container > div,
+  .recharts-wrapper,
+  .recharts-surface {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .recharts-tooltip-wrapper,
+  .recharts-tooltip-cursor {
+    display: none;
+  }
+  @page {
+    margin: 14mm;
+  }
 }

@@ -28,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <header className="border-b border-line">
+        <header className="border-b border-line print:hidden">
           <nav className="mx-auto flex max-w-4xl items-center gap-6 px-6 py-4 text-sm">
             <Link href="/" className="font-mono font-semibold text-accent">
               NiftyLens
@@ -42,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12">
+        <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12 print:p-0">
           {children}
         </main>
 

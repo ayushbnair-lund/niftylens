@@ -25,7 +25,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 - Database: Neon Postgres (added through the Vercel Marketplace), accessed with `postgres` or `@neondatabase/serverless`
 - Data pipeline: Python 3.11+, `yfinance`, `pandas`, `psycopg[binary]`
 - Charts: Recharts
-- Rate limiting: a simple per-IP counter in Postgres (10 runs per IP per day)
+- Rate limiting: a simple per-IP counter in Postgres (3 new questions per IP per day, India time). Repeating a question about the same company on the same day reuses the saved answer and doesn't count
 
 ## Folder layout
 ```
@@ -69,7 +69,7 @@ Fair values are switched off, with the reason in `method_note`, for companies wi
 - `ratios`: ticker, fiscal_year, ebitda_margin, net_margin, roe, roce, debt_to_equity, revenue_growth, pat_growth, fcf_margin, asset_turnover
 - `valuation`: ticker, as_of, peer_median_pe, peer_p25_pe, peer_p75_pe, peer_median_ev_ebitda, fair_value_low, fair_value_mid, fair_value_high, method_note
 - `price_history`: ticker, date, close. Daily closes for 5 years, for researchable companies only, fully refreshed each run. Adjusted for splits and bonus issues, but not for dividends or demergers
-- `agent_runs`: id, ticker, question, steps (jsonb), answer, tokens_in, tokens_out, latency_ms, ip_hash, created_at
+- `agent_runs`: id, ticker, question, steps (jsonb), answer, tokens_in, tokens_out, latency_ms, ip_hash (scrambled, never the real address), is_example (the saved example notes), created_at
 - `pipeline_runs`: id, started_at, finished_at, status, tickers_ok, tickers_failed, notes
 
 All money in ₹ crore. Ratios stored as decimals (0.185 = 18.5%).
@@ -98,7 +98,7 @@ Choices behind these formulas:
 - If Yahoo has no Total Revenue (Asian Paints), use Operating Revenue and add a note.
 
 ## Agent tools
-Each tool returns data plus `source` and `as_of` fields. Numbers are returned as finished text ("37.1%", "₹87,584 crore") so the LLM has nothing to convert. Missing values say "not available". Simple comparisons (peer medians, "2.6% above", price change over a period) are done in the tool code, never by the LLM. The peer comparison, valuation and price history tools only work for researchable companies.
+Each tool returns data plus `source` and `as_of` fields. Numbers are returned as finished text ("37.1%", "₹87,584 crore") so the LLM has nothing to convert. Missing values say "not available". Yearly figures state their direction ("down from ₹9,368 crore"), because the LLM once wrote "rise" for a fall. Simple comparisons (peer medians, "2.6% above", price change over a period) are done in the tool code, never by the LLM. The peer comparison, valuation and price history tools only work for researchable companies.
 1. `search_company(query)`: find a ticker by name. Also returns the company's `notes`
 2. `get_snapshot(ticker)`: price, market cap, multiples, 52-week range
 3. `get_financials(ticker, years)`: up to 4 years of key line items
@@ -113,7 +113,7 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - Say clearly when data is missing or looks odd. Mention any of the company's `notes` that affect the answer.
 - The tools show what changed, not why. Never state outside causes (competition, raw material prices) as facts. Any such idea goes in one sentence marked as not verified by this data.
 - Never give buy, sell or hold calls, price targets or personal advice. Give a valuation range, the drivers, key risks and "what would change the view".
-- Keep notes under 350 words, structured as: Summary, Key numbers, Analysis, Risks, What would change the view.
+- Keep notes under 350 words (the prompt asks for 300, to leave room), structured as: Summary, Key numbers, Analysis, Risks, What would change the view.
 - Answer only about companies in the database. Decline other requests politely.
 
 ## Frontend
@@ -126,7 +126,8 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 ## Safety and cost
 - `GOOGLE_GENERATIVE_AI_API_KEY` and `DATABASE_URL` are environment variables only. Never commit secrets. `.env*` is in `.gitignore`.
 - Max 8 agent steps and a max output length per run.
-- 10 runs per IP per day. Show a friendly message when the limit is hit.
+- 3 new questions per IP per day. Show a friendly message when the limit is hit. Failed runs don't count.
+- Visitors in the EEA, UK and Switzerland see only the saved example notes, because Google's free-tier terms don't allow serving them. Vercel's country header tells us.
 
 ## Definition of done (v1)
 - [ ] Pipeline fills the DB for 30 or more companies, and the compute.py tests pass

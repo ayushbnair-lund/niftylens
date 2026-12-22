@@ -12,7 +12,7 @@ import psycopg
 
 ENV_FILE = Path(__file__).parent.parent / ".env.local"
 
-# The tables from CLAUDE.md that the pipeline fills.
+# The tables from CLAUDE.md. The website fills agent_runs, the pipeline the rest.
 CREATE_TABLES = """
 create table if not exists companies (
     ticker text primary key,
@@ -97,6 +97,20 @@ create table if not exists pipeline_runs (
     tickers_failed int,
     notes text
 );
+create table if not exists agent_runs (
+    id bigint generated always as identity primary key,
+    ticker text,
+    question text,
+    steps jsonb,
+    answer text,                        -- empty while the agent is working
+    tokens_in int,
+    tokens_out int,
+    latency_ms int,
+    ip_hash text,                       -- scrambled, never the real address
+    is_example boolean not null default false,
+    created_at timestamptz not null default now()
+);
+create index if not exists agent_runs_by_visitor on agent_runs (ip_hash, created_at);
 """
 
 # Which columns identify a row. The same key means "update", not "add".

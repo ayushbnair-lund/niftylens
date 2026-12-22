@@ -47,6 +47,15 @@ function times2(value: Maybe) {
   return value == null ? MISSING : `${digits(value, 2)}x`;
 }
 
+// A value and how it moved: "₹6,971 crore (down from ₹9,368 crore)". The AI once
+// wrote "rise" for a fall, so the direction is worked out here too.
+function moved(write: (value: Maybe) => string, value: Maybe, before: Maybe) {
+  const now = write(value);
+  if (value == null || before == null) return now;
+  if (now === write(before)) return `${now} (unchanged)`;
+  return `${now} (${value > before ? "up" : "down"} from ${write(before)})`;
+}
+
 // How far a value is from a benchmark: "2.6% above".
 function versus(value: Maybe, benchmark: Maybe) {
   if (value == null || benchmark == null || benchmark <= 0) return MISSING;
@@ -94,6 +103,53 @@ const PERIODS = {
   "3y": "3 years",
   "5y": "5 years",
 };
+
+// Used by the compare_peers tool and by the table on the research page.
+export async function comparePeers(input: string) {
+  const ticker = cleanTicker(input);
+  const rows = await getDb()`
+    with members as (
+      select ticker, unnest(array_prepend(ticker, peer_group)) as member
+      from companies where ticker = ${ticker} and cardinality(peer_group) > 0
+    )
+    select c.ticker, c.name, s.as_of::text as day, s.pe, s.ev_ebitda, s.pb, r.*
+    from members m
+    join companies c on c.ticker = m.member
+    join lateral (
+      select * from snapshots where ticker = m.member order by as_of desc limit 1
+    ) s on true
+    join lateral (
+      select fiscal_year, revenue_growth, ebitda_margin, net_margin, roe, roce, debt_to_equity
+      from ratios where ticker = m.member order by fiscal_year desc limit 1
+    ) r on true`;
+  const company = rows.find((row) => row.ticker === ticker);
+  if (!company) return notFound(ticker, "peer comparison");
+  const peers = rows.filter((row) => row !== company);
+
+  const metrics = Object.keys(PEER_METRICS) as (keyof typeof PEER_METRICS)[];
+  const medians = Object.fromEntries(
+    metrics.map((m) => [m, median(peers.map((peer) => peer[m]))]),
+  );
+  const asText = (row: Record<string, Maybe>) =>
+    Object.fromEntries(metrics.map((m) => [m, PEER_METRICS[m](row[m])]));
+
+  return {
+    company: { name: company.name, year: `FY${company.fiscal_year}`, ...asText(company) },
+    peers: peers.map((peer) => ({
+      name: peer.name,
+      year: `FY${peer.fiscal_year}`,
+      ...asText(peer),
+    })),
+    peer_medians: asText(medians),
+    company_vs_peer_median: {
+      pe: versus(company.pe, medians.pe),
+      ev_ebitda: versus(company.ev_ebitda, medians.ev_ebitda),
+      pb: versus(company.pb, medians.pb),
+    },
+    source: SOURCE,
+    as_of: company.day,
+  };
+}
 
 // --- The tools -------------------------------------------------------------------
 
@@ -158,7 +214,7 @@ export const tools = {
 
   get_financials: tool({
     description:
-      "Yearly accounts for one company, newest first: revenue, EBITDA, EBIT, net income, assets, equity, debt, cash and cash flow. Up to 4 years.",
+      "Yearly accounts for one company, newest first: revenue, EBITDA, EBIT, net income, assets, equity, debt, cash and cash flow. Up to 4 years. Each figure says if it is up or down from the year before.",
     inputSchema: z.object({
       ticker: tickerInput,
       years: z.number().int().min(1).max(4).default(4).describe("How many years, 1 to 4"),
@@ -168,24 +224,24 @@ export const tools = {
       const rows = await getDb()`
         select *, (fetched_at at time zone 'Asia/Kolkata')::date::text as day
         from financials where ticker = ${ticker}
-        order by fiscal_year desc limit ${input.years}`;
+        order by fiscal_year desc limit ${input.years + 1}`; // one extra, to compare with
       if (rows.length === 0) return notFound(ticker);
       return {
         ticker,
-        years: rows.map((row) => ({
+        years: rows.slice(0, input.years).map((row, i) => ({
           year: `FY${row.fiscal_year}`,
-          revenue: crore(row.revenue_cr),
-          ebitda: crore(row.ebitda_cr),
-          ebit: crore(row.ebit_cr),
-          net_income: crore(row.net_income_cr),
-          total_assets: crore(row.total_assets_cr),
-          current_liabilities: crore(row.current_liabilities_cr),
-          total_equity: crore(row.total_equity_cr),
-          total_debt: crore(row.total_debt_cr),
-          cash: crore(row.cash_cr),
-          operating_cash_flow: crore(row.cfo_cr),
-          capex: crore(row.capex_cr),
-          free_cash_flow: crore(row.fcf_cr),
+          revenue: moved(crore, row.revenue_cr, rows[i + 1]?.revenue_cr),
+          ebitda: moved(crore, row.ebitda_cr, rows[i + 1]?.ebitda_cr),
+          ebit: moved(crore, row.ebit_cr, rows[i + 1]?.ebit_cr),
+          net_income: moved(crore, row.net_income_cr, rows[i + 1]?.net_income_cr),
+          total_assets: moved(crore, row.total_assets_cr, rows[i + 1]?.total_assets_cr),
+          current_liabilities: moved(crore, row.current_liabilities_cr, rows[i + 1]?.current_liabilities_cr),
+          total_equity: moved(crore, row.total_equity_cr, rows[i + 1]?.total_equity_cr),
+          total_debt: moved(crore, row.total_debt_cr, rows[i + 1]?.total_debt_cr),
+          cash: moved(crore, row.cash_cr, rows[i + 1]?.cash_cr),
+          operating_cash_flow: moved(crore, row.cfo_cr, rows[i + 1]?.cfo_cr),
+          capex: moved(crore, row.capex_cr, rows[i + 1]?.capex_cr),
+          free_cash_flow: moved(crore, row.fcf_cr, rows[i + 1]?.fcf_cr),
         })),
         source: rows[0].source,
         as_of: rows[0].day,
@@ -195,7 +251,7 @@ export const tools = {
 
   get_ratios: tool({
     description:
-      "Yearly ratios for one company, newest first: margins, ROE, ROCE, debt to equity, growth, free cash flow margin and asset turnover. Use this for questions about trends.",
+      "Yearly ratios for one company, newest first: margins, ROE, ROCE, debt to equity, growth, free cash flow margin and asset turnover. Each figure says if it is up or down from the year before. Use this for questions about trends.",
     inputSchema: z.object({ ticker: tickerInput }),
     execute: async (input) => {
       const ticker = cleanTicker(input.ticker);
@@ -206,17 +262,17 @@ export const tools = {
       if (rows.length === 0) return notFound(ticker);
       return {
         ticker,
-        years: rows.map((row) => ({
+        years: rows.map((row, i) => ({
           year: `FY${row.fiscal_year}`,
-          revenue_growth: percent(row.revenue_growth),
-          net_income_growth: percent(row.pat_growth),
-          ebitda_margin: percent(row.ebitda_margin),
-          net_margin: percent(row.net_margin),
-          roe: percent(row.roe),
-          roce: percent(row.roce),
-          debt_to_equity: times2(row.debt_to_equity),
-          free_cash_flow_margin: percent(row.fcf_margin),
-          asset_turnover: times2(row.asset_turnover),
+          revenue_growth: moved(percent, row.revenue_growth, rows[i + 1]?.revenue_growth),
+          net_income_growth: moved(percent, row.pat_growth, rows[i + 1]?.pat_growth),
+          ebitda_margin: moved(percent, row.ebitda_margin, rows[i + 1]?.ebitda_margin),
+          net_margin: moved(percent, row.net_margin, rows[i + 1]?.net_margin),
+          roe: moved(percent, row.roe, rows[i + 1]?.roe),
+          roce: moved(percent, row.roce, rows[i + 1]?.roce),
+          debt_to_equity: moved(times2, row.debt_to_equity, rows[i + 1]?.debt_to_equity),
+          free_cash_flow_margin: moved(percent, row.fcf_margin, rows[i + 1]?.fcf_margin),
+          asset_turnover: moved(times2, row.asset_turnover, rows[i + 1]?.asset_turnover),
         })),
         source: rows[0].source,
         as_of: rows[0].day,
@@ -228,51 +284,7 @@ export const tools = {
     description:
       "Compares one company with its peers: latest multiples and ratios for each, the peer medians, and how far the company's multiples are from those medians. Use this for 'expensive vs peers' questions.",
     inputSchema: z.object({ ticker: tickerInput }),
-    execute: async (input) => {
-      const ticker = cleanTicker(input.ticker);
-      const rows = await getDb()`
-        with members as (
-          select ticker, unnest(array_prepend(ticker, peer_group)) as member
-          from companies where ticker = ${ticker} and cardinality(peer_group) > 0
-        )
-        select c.ticker, c.name, s.as_of::text as day, s.pe, s.ev_ebitda, s.pb, r.*
-        from members m
-        join companies c on c.ticker = m.member
-        join lateral (
-          select * from snapshots where ticker = m.member order by as_of desc limit 1
-        ) s on true
-        join lateral (
-          select fiscal_year, revenue_growth, ebitda_margin, net_margin, roe, roce, debt_to_equity
-          from ratios where ticker = m.member order by fiscal_year desc limit 1
-        ) r on true`;
-      const company = rows.find((row) => row.ticker === ticker);
-      if (!company) return notFound(ticker, "peer comparison");
-      const peers = rows.filter((row) => row !== company);
-
-      const metrics = Object.keys(PEER_METRICS) as (keyof typeof PEER_METRICS)[];
-      const medians = Object.fromEntries(
-        metrics.map((m) => [m, median(peers.map((peer) => peer[m]))]),
-      );
-      const asText = (row: Record<string, Maybe>) =>
-        Object.fromEntries(metrics.map((m) => [m, PEER_METRICS[m](row[m])]));
-
-      return {
-        company: { name: company.name, year: `FY${company.fiscal_year}`, ...asText(company) },
-        peers: peers.map((peer) => ({
-          name: peer.name,
-          year: `FY${peer.fiscal_year}`,
-          ...asText(peer),
-        })),
-        peer_medians: asText(medians),
-        company_vs_peer_median: {
-          pe: versus(company.pe, medians.pe),
-          ev_ebitda: versus(company.ev_ebitda, medians.ev_ebitda),
-          pb: versus(company.pb, medians.pb),
-        },
-        source: SOURCE,
-        as_of: company.day,
-      };
-    },
+    execute: ({ ticker }) => comparePeers(ticker),
   }),
 
   get_valuation_range: tool({
