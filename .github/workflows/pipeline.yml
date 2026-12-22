@@ -1,0 +1,33 @@
+# Runs the data pipeline on GitHub's computers.
+name: Data pipeline
+
+on:
+  # Adds a "Run workflow" button on the repo's Actions tab.
+  workflow_dispatch:
+  # Daily run. Turn this on once the pipeline works, otherwise it would fail
+  # (and email you) every day. 13:00 UTC is 6:30 pm in India, after NSE closes.
+  # schedule:
+  #   - cron: "0 13 * * 1-5"
+
+# This job only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: pipeline/requirements.txt
+      - run: pip install -r pipeline/requirements.txt
+      - name: Test the formulas
+        run: python -m pytest pipeline
+      - name: Fetch, compute and load
+        run: python pipeline/run.py
+        env:
+          # Set this in the repo under Settings > Secrets and variables > Actions.
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

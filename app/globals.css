@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* The site is always dark: near-black background, one orange accent.
+   Change a colour here and it changes everywhere. */
+:root {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --muted: #8f8f8f;
+  --line: #262626;
+  --accent: #ff7a1a;
+}
+
+/* Makes the colours above usable as Tailwind classes, e.g. "text-accent". */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
