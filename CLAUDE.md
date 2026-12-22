@@ -21,7 +21,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 
 ## Stack
 - Frontend and API: Next.js (App Router, TypeScript), Tailwind CSS, deployed on Vercel
-- Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-4-hydrogen` (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
+- Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-3.5-flash-lite` with `gemini-4-hydrogen` as backup (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
 - Database: Neon Postgres (added through the Vercel Marketplace), accessed with `postgres` or `@neondatabase/serverless`
 - Data pipeline: Python 3.11+, `yfinance`, `pandas`, `psycopg[binary]`
 - Charts: Recharts
@@ -98,7 +98,7 @@ Choices behind these formulas:
 - If Yahoo has no Total Revenue (Asian Paints), use Operating Revenue and add a note.
 
 ## Agent tools
-Each tool returns data plus `source` and `as_of` fields.
+Each tool returns data plus `source` and `as_of` fields. Numbers are returned as finished text ("37.1%", "₹87,584 crore") so the LLM has nothing to convert. Missing values say "not available". Simple comparisons (peer medians, "2.6% above", price change over a period) are done in the tool code, never by the LLM. The peer comparison, valuation and price history tools only work for researchable companies.
 1. `search_company(query)`: find a ticker by name. Also returns the company's `notes`
 2. `get_snapshot(ticker)`: price, market cap, multiples, 52-week range
 3. `get_financials(ticker, years)`: up to 4 years of key line items
@@ -111,6 +111,7 @@ Each tool returns data plus `source` and `as_of` fields.
 - Use tools for every number. Never use numbers from memory.
 - After each claim with a number, cite it as (Source: Yahoo Finance via yfinance, as of DATE).
 - Say clearly when data is missing or looks odd. Mention any of the company's `notes` that affect the answer.
+- The tools show what changed, not why. Never state outside causes (competition, raw material prices) as facts. Any such idea goes in one sentence marked as not verified by this data.
 - Never give buy, sell or hold calls, price targets or personal advice. Give a valuation range, the drivers, key risks and "what would change the view".
 - Keep notes under 350 words, structured as: Summary, Key numbers, Analysis, Risks, What would change the view.
 - Answer only about companies in the database. Decline other requests politely.
