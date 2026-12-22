@@ -2,7 +2,7 @@
 
 An AI agent that researches NSE-listed Indian companies. You pick a stock and ask a question. The agent decides which data to look up, then writes a short research note in which every number is sourced and dated.
 
-**Status:** project skeleton. The pages load, but the data pipeline, agent and evals are not built yet.
+**Status:** the data pipeline works and covers 38 companies. The website pages are placeholders, and the agent and evals are not built yet.
 
 ## How it works
 
@@ -37,7 +37,10 @@ npm run dev
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r pipeline/requirements.txt
-python -m pytest pipeline
+python -m pytest pipeline                    # test the formulas
+python pipeline/run.py                       # download, calculate and print
+python pipeline/run.py --show TITAN          # also print one company in full
+python pipeline/run.py --save                # also save (needs DATABASE_URL)
 ```
 
 The agent and pipeline will need two secrets in a file called `.env.local`, which Git ignores:

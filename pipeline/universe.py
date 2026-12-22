@@ -1,9 +1,169 @@
-"""Which companies we cover.
+"""Which companies we cover, their sectors, and who we compare them with.
 
-Will hold the ticker list (Nifty 50 without banks, NBFCs and insurers, about 35
-companies), each company's sector, and its hand-made group of 3 to 5 peers.
-Tickers use the .NS suffix, e.g. TITAN.NS.
+This is the file to edit if you disagree with a peer group.
+
+- COMPANIES: the Nifty 50 (NSE list, December 2026) without its 11 banks, NBFCs
+  and insurers. These are the companies users can research.
+- PEER_ONLY: companies outside that list, downloaded only so we can compare.
+
+Names and sectors follow NSE's own classification.
 """
 
-# ticker -> name, sector, industry and peer group. Empty until the next step.
-COMPANIES: dict[str, dict] = {}
+# symbol: (name, sector, peers)
+_COMPANIES = {
+    "ADANIENT": ("Adani Enterprises", "Metals & Mining", "RELIANCE LT GRASIM M&M"),
+    "ADANIPORTS": ("Adani Ports and SEZ", "Services", "JSWINFRA GPPL CONCOR"),
+    "APOLLOHOSP": ("Apollo Hospitals", "Healthcare", "MAXHEALTH FORTIS NH MEDANTA"),
+    "ASIANPAINT": ("Asian Paints", "Consumer Durables", "BERGEPAINT KANSAINER INDIGOPNTS PIDILITIND"),
+    "BAJAJ-AUTO": ("Bajaj Auto", "Automobile and Auto Components", "HEROMOTOCO TVSMOTOR EICHERMOT"),
+    "BEL": ("Bharat Electronics", "Capital Goods", "HAL BDL MAZDOCK"),
+    "BHARTIARTL": ("Bharti Airtel", "Telecommunication", "RELIANCE INDUSTOWER TATACOMM"),
+    "BSE": ("BSE", "Financial Services", "MCX CDSL CAMS IEX"),
+    "CIPLA": ("Cipla", "Healthcare", "SUNPHARMA DRREDDY LUPIN ZYDUSLIFE"),
+    "COALINDIA": ("Coal India", "Oil Gas & Consumable Fuels", "NMDC ONGC OIL NTPC"),
+    "DRREDDY": ("Dr. Reddy's Laboratories", "Healthcare", "SUNPHARMA CIPLA LUPIN ZYDUSLIFE AUROPHARMA"),
+    "EICHERMOT": ("Eicher Motors", "Automobile and Auto Components", "BAJAJ-AUTO HEROMOTOCO TVSMOTOR"),
+    "ETERNAL": ("Eternal (Zomato)", "Consumer Services", "SWIGGY NYKAA JUBLFOOD DMART"),
+    "GRASIM": ("Grasim Industries", "Construction Materials", "ULTRACEMCO SHREECEM AMBUJACEM"),
+    "HCLTECH": ("HCL Technologies", "Information Technology", "TCS INFY WIPRO TECHM LTM"),
+    "HINDALCO": ("Hindalco Industries", "Metals & Mining", "NATIONALUM HINDZINC TATASTEEL JSWSTEEL"),
+    "HINDUNILVR": ("Hindustan Unilever", "Fast Moving Consumer Goods", "NESTLEIND BRITANNIA DABUR GODREJCP MARICO"),
+    "INDIGO": ("InterGlobe Aviation (IndiGo)", "Services", "GMRAIRPORT IRCTC INDHOTEL"),
+    "INFY": ("Infosys", "Information Technology", "TCS HCLTECH WIPRO TECHM LTM"),
+    "ITC": ("ITC", "Fast Moving Consumer Goods", "GODFRYPHLP HINDUNILVR BRITANNIA DABUR"),
+    "JSWSTEEL": ("JSW Steel", "Metals & Mining", "TATASTEEL JINDALSTEL SAIL"),
+    "LT": ("Larsen & Toubro", "Construction", "KEC KPIL BHEL THERMAX"),
+    "M&M": ("Mahindra & Mahindra", "Automobile and Auto Components", "MARUTI HYUNDAI TMPV ASHOKLEY ESCORTS"),
+    "MARUTI": ("Maruti Suzuki", "Automobile and Auto Components", "HYUNDAI M&M TMPV BAJAJ-AUTO"),
+    "MAXHEALTH": ("Max Healthcare", "Healthcare", "APOLLOHOSP FORTIS NH MEDANTA"),
+    "NESTLEIND": ("Nestle India", "Fast Moving Consumer Goods", "HINDUNILVR BRITANNIA TATACONSUM DABUR"),
+    "NTPC": ("NTPC", "Power", "POWERGRID TATAPOWER ADANIPOWER JSWENERGY"),
+    "ONGC": ("Oil & Natural Gas Corporation", "Oil Gas & Consumable Fuels", "OIL GAIL IOC BPCL"),
+    "POWERGRID": ("Power Grid Corporation", "Power", "NTPC TATAPOWER ADANIENSOL JSWENERGY"),
+    "RELIANCE": ("Reliance Industries", "Oil Gas & Consumable Fuels", "IOC BPCL ONGC BHARTIARTL DMART"),
+    "SUNPHARMA": ("Sun Pharmaceutical", "Healthcare", "CIPLA DRREDDY LUPIN ZYDUSLIFE DIVISLAB"),
+    "TATACONSUM": ("Tata Consumer Products", "Fast Moving Consumer Goods", "NESTLEIND HINDUNILVR BRITANNIA MARICO DABUR"),
+    "TATASTEEL": ("Tata Steel", "Metals & Mining", "JSWSTEEL JINDALSTEL SAIL"),
+    "TCS": ("Tata Consultancy Services", "Information Technology", "INFY HCLTECH WIPRO TECHM LTM"),
+    "TECHM": ("Tech Mahindra", "Information Technology", "TCS INFY HCLTECH WIPRO LTM"),
+    "TITAN": ("Titan Company", "Consumer Durables", "KALYANKJIL PNGJL TRENT DMART"),
+    "TMPV": ("Tata Motors Passenger Vehicles", "Automobile and Auto Components", "MARUTI HYUNDAI M&M"),
+    "TRENT": ("Trent", "Consumer Services", "DMART VMART VMM TITAN"),
+    "ULTRACEMCO": ("UltraTech Cement", "Construction Materials", "SHREECEM AMBUJACEM DALBHARAT JKCEMENT"),
+}
+
+# symbol: (name, sector)
+_PEER_ONLY = {
+    "ADANIENSOL": ("Adani Energy Solutions", "Power"),
+    "ADANIPOWER": ("Adani Power", "Power"),
+    "AMBUJACEM": ("Ambuja Cements", "Construction Materials"),
+    "ASHOKLEY": ("Ashok Leyland", "Capital Goods"),
+    "AUROPHARMA": ("Aurobindo Pharma", "Healthcare"),
+    "BDL": ("Bharat Dynamics", "Capital Goods"),
+    "BERGEPAINT": ("Berger Paints", "Consumer Durables"),
+    "BHEL": ("Bharat Heavy Electricals", "Capital Goods"),
+    "BPCL": ("Bharat Petroleum", "Oil Gas & Consumable Fuels"),
+    "BRITANNIA": ("Britannia Industries", "Fast Moving Consumer Goods"),
+    "CAMS": ("Computer Age Management Services", "Financial Services"),
+    "CDSL": ("Central Depository Services", "Financial Services"),
+    "CONCOR": ("Container Corporation of India", "Services"),
+    "DABUR": ("Dabur India", "Fast Moving Consumer Goods"),
+    "DALBHARAT": ("Dalmia Bharat", "Construction Materials"),
+    "DIVISLAB": ("Divi's Laboratories", "Healthcare"),
+    "DMART": ("Avenue Supermarts (DMart)", "Consumer Services"),
+    "ESCORTS": ("Escorts Kubota", "Capital Goods"),
+    "FORTIS": ("Fortis Healthcare", "Healthcare"),
+    "GAIL": ("GAIL (India)", "Oil Gas & Consumable Fuels"),
+    "GMRAIRPORT": ("GMR Airports", "Services"),
+    "GODFRYPHLP": ("Godfrey Phillips India", "Fast Moving Consumer Goods"),
+    "GODREJCP": ("Godrej Consumer Products", "Fast Moving Consumer Goods"),
+    "GPPL": ("Gujarat Pipavav Port", "Services"),
+    "HAL": ("Hindustan Aeronautics", "Capital Goods"),
+    "HEROMOTOCO": ("Hero MotoCorp", "Automobile and Auto Components"),
+    "HINDZINC": ("Hindustan Zinc", "Metals & Mining"),
+    "HYUNDAI": ("Hyundai Motor India", "Automobile and Auto Components"),
+    "IEX": ("Indian Energy Exchange", "Financial Services"),
+    "INDHOTEL": ("Indian Hotels", "Consumer Services"),
+    "INDIGOPNTS": ("Indigo Paints", "Consumer Durables"),
+    "INDUSTOWER": ("Indus Towers", "Telecommunication"),
+    "IOC": ("Indian Oil", "Oil Gas & Consumable Fuels"),
+    "IRCTC": ("IRCTC", "Consumer Services"),
+    "JINDALSTEL": ("Jindal Steel", "Metals & Mining"),
+    "JKCEMENT": ("J.K. Cement", "Construction Materials"),
+    "JSWENERGY": ("JSW Energy", "Power"),
+    "JSWINFRA": ("JSW Infrastructure", "Services"),
+    "JUBLFOOD": ("Jubilant Foodworks", "Consumer Services"),
+    "KALYANKJIL": ("Kalyan Jewellers", "Consumer Durables"),
+    "KANSAINER": ("Kansai Nerolac Paints", "Consumer Durables"),
+    "KEC": ("KEC International", "Construction"),
+    "KPIL": ("Kalpataru Projects", "Construction"),
+    "LTM": ("LTM (formerly LTIMindtree)", "Information Technology"),
+    "LUPIN": ("Lupin", "Healthcare"),
+    "MARICO": ("Marico", "Fast Moving Consumer Goods"),
+    "MAZDOCK": ("Mazagon Dock Shipbuilders", "Capital Goods"),
+    "MCX": ("Multi Commodity Exchange", "Financial Services"),
+    "MEDANTA": ("Global Health (Medanta)", "Healthcare"),
+    "NATIONALUM": ("National Aluminium", "Metals & Mining"),
+    "NH": ("Narayana Hrudayalaya", "Healthcare"),
+    "NMDC": ("NMDC", "Metals & Mining"),
+    "NYKAA": ("FSN E-Commerce (Nykaa)", "Consumer Services"),
+    "OIL": ("Oil India", "Oil Gas & Consumable Fuels"),
+    "PIDILITIND": ("Pidilite Industries", "Chemicals"),
+    "PNGJL": ("P N Gadgil Jewellers", "Consumer Durables"),
+    "SAIL": ("Steel Authority of India", "Metals & Mining"),
+    "SHREECEM": ("Shree Cement", "Construction Materials"),
+    "SWIGGY": ("Swiggy", "Consumer Services"),
+    "TATACOMM": ("Tata Communications", "Telecommunication"),
+    "TATAPOWER": ("Tata Power", "Power"),
+    "THERMAX": ("Thermax", "Capital Goods"),
+    "TVSMOTOR": ("TVS Motor", "Automobile and Auto Components"),
+    "VMART": ("V-Mart Retail", "Consumer Services"),
+    "VMM": ("Vishal Mega Mart", "Consumer Services"),
+    "WIPRO": ("Wipro", "Information Technology"),
+    "ZYDUSLIFE": ("Zydus Lifesciences", "Healthcare"),
+}
+
+# Companies where a peer-based fair value would be meaningless, and why.
+# Their ratios are still calculated and compared.
+_NO_VALUATION = {
+    "INDIGO": "No fair value: no other listed Indian airline has usable data, "
+    "and airports or hotels are not a fair yardstick for an airline.",
+    "TMPV": "No fair value: most of the business is Jaguar Land Rover, and no "
+    "listed Indian carmaker is a fair yardstick for it.",
+}
+
+# Things a reader should know before trusting the numbers.
+_CAUTIONS = {
+    "BAJAJ-AUTO": "Owns a lending business, so debt looks high and cash flow looks low.",
+    "GRASIM": "Owns Aditya Birla Capital (a lender) and UltraTech, so debt and EV/EBITDA are distorted.",
+    "LT": "Owns L&T Finance (a lender), so debt looks high.",
+    "M&M": "Owns Mahindra Finance (a lender), so debt looks high and cash flow looks low.",
+    "ADANIENT": "A mix of unrelated businesses. No peer is a close match.",
+    "RELIANCE": "Oil, telecom and retail in one company, so its peers have very different multiples.",
+    "TMPV": "Split from the commercial vehicle business in October 2025, so past years are not "
+    "comparable, and the 40% one-day price drop on 14 October 2025 is the split, not a crash.",
+}
+
+
+def _ns(symbol):
+    """Yahoo adds .NS to NSE symbols: TITAN -> TITAN.NS."""
+    return f"{symbol}.NS"
+
+
+COMPANIES = {
+    _ns(symbol): {
+        "name": name,
+        "sector": sector,
+        "peers": [_ns(peer) for peer in peers.split()],
+        "no_valuation": _NO_VALUATION.get(symbol),
+        "caution": _CAUTIONS.get(symbol),
+    }
+    for symbol, (name, sector, peers) in _COMPANIES.items()
+}
+
+PEER_ONLY = {
+    _ns(symbol): {"name": name, "sector": sector}
+    for symbol, (name, sector) in _PEER_ONLY.items()
+}
+
+ALL_TICKERS = [*COMPANIES, *PEER_ONLY]

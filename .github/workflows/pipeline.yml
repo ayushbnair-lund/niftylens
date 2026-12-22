@@ -27,7 +27,7 @@ jobs:
       - name: Test the formulas
         run: python -m pytest pipeline
       - name: Fetch, compute and load
-        run: python pipeline/run.py
+        run: python pipeline/run.py --save
         env:
           # Set this in the repo under Settings > Secrets and variables > Actions.
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
