@@ -18,7 +18,7 @@ An AI agent that researches NSE-listed Indian companies. You pick a stock and as
 | Folder | What it holds |
 | --- | --- |
 | `app/` | Website pages and API routes |
-| `lib/` | Agent tools, system prompt and database connection |
+| `lib/` | Agent tools, AI model, system prompt and database connection |
 | `pipeline/` | Python data pipeline and its tests |
 | `evals/` | Test questions and the scoring script |
 | `data/` | Eval results shown on the website |
@@ -46,7 +46,7 @@ python pipeline/run.py --save                # also save (needs DATABASE_URL)
 The agent and pipeline will need two secrets in a file called `.env.local`, which Git ignores:
 
 ```
-ANTHROPIC_API_KEY=
+GOOGLE_GENERATIVE_AI_API_KEY=
 DATABASE_URL=
 ```
 

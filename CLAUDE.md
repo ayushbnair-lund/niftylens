@@ -14,14 +14,14 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 ## Architecture
 ```
 [Python data pipeline]  --writes-->  [Postgres (Neon)]  <--reads--  [Next.js API: agent + tools]  <--  [Next.js frontend]
- runs daily (GitHub Action)                                          Claude via Vercel AI SDK          on Vercel
+ runs daily (GitHub Action)                                          Gemini via Vercel AI SDK          on Vercel
  or locally on demand                                                streams steps to the UI
 ```
 Why it's split this way: Yahoo Finance often blocks requests from cloud servers, so data is fetched by the pipeline and stored, never fetched live while a user waits. That also keeps the agent fast and the data auditable.
 
 ## Stack
 - Frontend and API: Next.js (App Router, TypeScript), Tailwind CSS, deployed on Vercel
-- Agent: Vercel AI SDK (`ai`, `@ai-sdk/anthropic`), model `claude-sonnet-5-6`, tool calling, max 8 steps, streamed
+- Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-4-hydrogen` (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
 - Database: Neon Postgres (added through the Vercel Marketplace), accessed with `postgres` or `@neondatabase/serverless`
 - Data pipeline: Python 3.11+, `yfinance`, `pandas`, `psycopg[binary]`
 - Charts: Recharts
@@ -40,6 +40,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   /tools.ts             Tool definitions (zod schemas) that read from the DB
   /db.ts                DB client
   /prompt.ts            System prompt
+  /model.ts             Which AI model the agent uses
 /pipeline               Python
   universe.py           Ticker list, sectors, hand-made peer groups, hand-written cautions
   fetch.py              Pulls data from yfinance
@@ -122,7 +123,7 @@ Each tool returns data plus `source` and `as_of` fields.
 - A footer disclaimer on every page: "Educational project. Not investment advice."
 
 ## Safety and cost
-- `ANTHROPIC_API_KEY` and `DATABASE_URL` are environment variables only. Never commit secrets. `.env*` is in `.gitignore`.
+- `GOOGLE_GENERATIVE_AI_API_KEY` and `DATABASE_URL` are environment variables only. Never commit secrets. `.env*` is in `.gitignore`.
 - Max 8 agent steps and a max output length per run.
 - 10 runs per IP per day. Show a friendly message when the limit is hit.
 

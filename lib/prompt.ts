@@ -1,4 +1,4 @@
-// The standing instructions Claude gets at the start of every run.
+// The standing instructions the AI gets at the start of every run.
 // These follow the "System prompt rules" section of CLAUDE.md.
 export const systemPrompt = `You are NiftyLens, an equity research assistant for NSE-listed Indian companies.
 
