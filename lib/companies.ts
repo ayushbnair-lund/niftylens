@@ -44,3 +44,11 @@ export async function getExampleList() {
     where is_example order by ticker, created_at desc`;
   return rows as { ticker: string; name: string; question: string }[];
 }
+
+// How many companies can be researched, and the date of the newest prices.
+export async function getDataStatus() {
+  const [row] = await getDb()`
+    select (select count(*)::int from companies where cardinality(peer_group) > 0) as companies,
+           (select to_char(max(as_of), 'FMDD Month YYYY') from snapshots) as date`;
+  return { companies: row.companies as number, date: (row.date as string).replace(/\s+/g, " ") };
+}

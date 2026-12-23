@@ -1,18 +1,247 @@
-// The topics this page will explain.
-const sections = ["Architecture", "Formulas", "Data sources", "Limitations"];
+import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense, type ReactNode } from "react";
+import evalResults from "@/data/eval_results.json";
+import { getDataStatus } from "@/lib/companies";
 
-// "How it works" page ("/methodology").
+// "How it works" page ("/methodology"). The formulas here describe
+// pipeline/compute.py. If you change one, change the other.
+
+export const metadata: Metadata = { title: "Methodology | NiftyLens" };
+
+const UPDATE_STEPS = [
+  ["Yahoo Finance", "Accounts and prices for 106 companies"],
+  ["Python pipeline", "Calculates every ratio and fair value"],
+  ["Database", "Stores each figure with its source and date"],
+];
+
+const QUESTION_STEPS = [
+  ["AI agent", "Decides what to look up"],
+  ["7 tools", "Read the database and return finished figures"],
+  ["AI agent", "Writes a note from those figures"],
+  ["Number check", "Compares every number with the tool results"],
+];
+
+const RATIOS = [
+  ["EBITDA", "EBIT + depreciation. Includes other income"],
+  ["EBITDA margin", "EBITDA ÷ revenue"],
+  ["Net margin", "Net income ÷ revenue"],
+  ["ROE", "Net income ÷ average equity of this year and last year"],
+  ["ROCE", "EBIT ÷ (total assets − current liabilities)"],
+  ["Debt to equity", "Total debt ÷ equity"],
+  ["Free cash flow", "Operating cash flow − capex"],
+  ["Free cash flow margin", "Free cash flow ÷ revenue"],
+  ["Growth", "This year ÷ last year − 1"],
+  ["Asset turnover", "Revenue ÷ average assets of this year and last year"],
+];
+
+const MULTIPLES = [
+  ["P/E", "Price ÷ earnings per share of the last four quarters"],
+  ["EV/EBITDA", "(Market cap + debt − cash) ÷ EBITDA of the last full year"],
+  ["P/B", "Market cap ÷ equity at the last year-end"],
+];
+
+// Our figures against Screener's, over FY2023 to FY2026. Checked by hand.
+const ACCURACY = [
+  ["Titan", "Exact", "Exact in 3 years, 0.7% lower in FY2023"],
+  ["TCS", "Exact", "0.4% to 0.5% lower"],
+  ["Asian Paints", "0.1% to 0.3% lower", "1.2% to 2.1% lower"],
+];
+
+const LIMITATIONS = [
+  "All data comes from Yahoo Finance, which can have gaps or mistakes. Known problems appear as notes on the company's page.",
+  "Prices are updated once a day after the market closes on weekdays, not live.",
+  "The agent has no news, company reports or management commentary. It can show what changed, but not prove why.",
+  "Fair value only compares a company with its peers. If the whole group is expensive, the fair value will be high too.",
+  "Peer groups are chosen by hand, and a different choice would give a different fair value.",
+  "Banks, lenders and insurers are left out, because these ratios don't suit their accounts.",
+  "The number check proves that a figure came from the data. It can't prove that the sentence around it is right.",
+  "The AI runs on a free service with daily limits, so it is sometimes slow or unavailable.",
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-12">
+      <h2 className="font-mono text-sm text-accent">{title}</h2>
+      <div className="mt-3 space-y-4 leading-7">{children}</div>
+    </section>
+  );
+}
+
+// Boxes joined by arrows: side by side on a computer, stacked on a phone.
+function Flow({ title, steps }: { title: string; steps: string[][] }) {
+  return (
+    <div>
+      <h3 className="text-sm text-muted">{title}</h3>
+      <ol className="mt-2 flex flex-col sm:flex-row">
+        {steps.map(([name, detail], i) => (
+          <li key={i} className="flex flex-col sm:contents">
+            {i > 0 && (
+              <span aria-hidden="true" className="self-center px-2 text-accent">
+                <span className="sm:hidden">↓</span>
+                <span className="hidden sm:inline">→</span>
+              </span>
+            )}
+            <div className="border border-line px-4 py-3 sm:flex-1">
+              <p className="font-semibold">{name}</p>
+              <p className="text-sm leading-5 text-muted">{detail}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// A name on the left and what it means on the right.
+function Definitions({ rows }: { rows: string[][] }) {
+  return (
+    <dl className="text-sm">
+      {rows.map(([name, meaning]) => (
+        <div key={name} className="border-b border-line py-2 sm:flex">
+          <dt className="w-52 shrink-0 font-semibold">{name}</dt>
+          <dd className="text-muted">{meaning}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// When the data was last updated, read from the database on each visit.
+async function DataStatus() {
+  await connection();
+  const status = await getDataStatus();
+  return (
+    <p>
+      Right now you can research {status.companies} companies, with prices as of{" "}
+      {status.date}.
+    </p>
+  );
+}
+
 export default function MethodologyPage() {
+  const passed = evalResults.results.filter((result) => result.passed).length;
+
   return (
     <>
       <h1 className="text-3xl font-semibold">Methodology</h1>
-      <ul className="mt-8 space-y-2">
-        {sections.map((section) => (
-          <li key={section} className="border border-line px-4 py-3">
-            {section} <span className="text-muted">(not written yet)</span>
+      <p className="mt-3 text-muted">
+        The AI never does maths and never recalls a number from memory. Python calculates
+        every figure in advance. The AI only chooses what to look up, and explains it.
+      </p>
+
+      <Section title="How it works">
+        <Flow title="Every weekday evening" steps={UPDATE_STEPS} />
+        <Flow title="When you ask a question" steps={QUESTION_STEPS} />
+        <p>
+          If a number in the note isn&apos;t in the tool results, the AI has to rewrite the
+          note. If that doesn&apos;t fix it, a backup AI model tries. If that fails too, you
+          see an error instead of a number with no source.
+        </p>
+      </Section>
+
+      <Section title="Data">
+        <p>
+          Accounts and prices come from Yahoo Finance, through the yfinance library. The
+          list covers the Nifty 50 without its banks, lenders and insurers, plus 67 other
+          companies used only as peers.
+        </p>
+        <Suspense>
+          <DataStatus />
+        </Suspense>
+        <p>
+          A company is dropped if its latest year is incomplete or it has fewer than 3
+          complete years. If more than 3 of the 106 companies are missing on a day, nothing
+          is updated, because missing peers would distort the comparisons.
+        </p>
+      </Section>
+
+      <Section title="Ratios">
+        <Definitions rows={RATIOS} />
+        <p>
+          Equity and net income both leave out minority interest, the part of subsidiaries
+          that belongs to other owners. A ratio is shown as not available when it would be
+          meaningless, such as growth from a loss.
+        </p>
+      </Section>
+
+      <Section title="Multiples">
+        <Definitions rows={MULTIPLES} />
+        <p>
+          A large one-off gain, such as selling a business, can make a share look cheap. If
+          profit or EBITDA is more than 25% above Yahoo&apos;s figure without one-off items,
+          P/E or EV/EBITDA uses the figure without them, and the company&apos;s notes say so.
+        </p>
+      </Section>
+
+      <Section title="Fair value">
+        <p>Fair value is what a share would be worth if the market valued it like its peers.</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Take the P/E of each peer, and multiply by the company&apos;s earnings per share.</li>
+          <li>
+            Take the EV/EBITDA of each peer, multiply by the company&apos;s EBITDA, subtract
+            net debt and divide by the number of shares.
           </li>
-        ))}
-      </ul>
+          <li>Average the two methods. If only one gives a usable value, use that one.</li>
+        </ol>
+        <p>
+          The low, middle and high values use the peers&apos; 25th percentile, median and
+          75th percentile. At least 3 peers are needed. IndiGo and Tata Motors Passenger
+          Vehicles have no fair value, because no listed Indian company with usable data is a
+          fair comparison.
+        </p>
+      </Section>
+
+      <Section title="Accuracy">
+        <p>
+          On 23 December 2026, revenue and net income for three companies were compared with
+          Screener, for FY2023 to FY2026.
+        </p>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr className="border-b border-line">
+                <th className="py-2 pr-4 font-normal">Company</th>
+                <th className="py-2 pr-4 font-normal">Revenue</th>
+                <th className="py-2 font-normal">Net income</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ACCURACY.map(([company, revenue, income]) => (
+                <tr key={company} className="border-b border-line align-top">
+                  <td className="py-2 pr-4 font-semibold">{company}</td>
+                  <td className="py-2 pr-4">{revenue}</td>
+                  <td className="py-2">{income}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Net income is lower because Screener&apos;s figure includes minority interest and
+          ours doesn&apos;t. Earnings per share, which leaves it out on both sides, matched
+          within 0.3% in every year. Yahoo has no total revenue for Asian Paints, so its
+          slightly lower operating revenue is used.
+        </p>
+        <p>
+          The agent&apos;s answers are tested separately. It passed {passed} of{" "}
+          {evalResults.results.length} test questions in the latest run.{" "}
+          <Link href="/evals" className="text-accent underline underline-offset-4">
+            See every question and answer
+          </Link>
+          . The same questions were used to improve the agent, so expect it to do a little
+          worse on new ones.
+        </p>
+      </Section>
+
+      <Section title="Limitations">
+        <ul className="list-disc space-y-1 pl-5">
+          {LIMITATIONS.map((limitation) => (
+            <li key={limitation}>{limitation}</li>
+          ))}
+        </ul>
+      </Section>
     </>
   );
 }
