@@ -2,8 +2,8 @@
 
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
-import { toolLabel } from "@/components/AgentTimeline";
-import { noteSources } from "@/lib/sources";
+import { toolLabel } from "@/components/shared/AgentTimeline";
+import { noteSources } from "@/lib/browser/sources";
 import type { Step } from "@/lib/types";
 
 // The Sources tab: everything the note cites, in order. For a document, what the

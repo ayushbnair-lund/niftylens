@@ -3,12 +3,12 @@
 import { ArrowRight, ArrowUpRight, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { AgentTimeline } from "@/components/AgentTimeline";
+import { AgentTimeline } from "@/components/shared/AgentTimeline";
 import { usePlayer } from "@/components/landing/usePlayer";
-import { Note } from "@/components/Note";
+import { Note } from "@/components/shared/Note";
 import { niceDate } from "@/lib/format";
 import { liveLink } from "@/lib/links";
-import { noteSources } from "@/lib/sources";
+import { noteSources } from "@/lib/browser/sources";
 import type { SavedRun } from "@/lib/types";
 
 // A whole saved run, played like a video: the agent's steps on the left, and the note

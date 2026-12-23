@@ -1,4 +1,4 @@
-import { makeWorkbook } from "@/lib/excel";
+import { makeWorkbook } from "@/lib/data/excel";
 
 // The Excel file for one company: GET /api/export/TITAN.NS
 export async function GET(_: Request, { params }: RouteContext<"/api/export/[ticker]">) {

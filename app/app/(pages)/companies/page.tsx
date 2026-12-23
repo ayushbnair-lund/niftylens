@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CompanyTable } from "@/components/CompanyTable";
-import { Skeleton } from "@/components/Skeleton";
-import { getCompanies, getDataStatus } from "@/lib/companies";
+import { CompanyTable } from "@/components/companies/CompanyTable";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { getCompanies, getDataStatus } from "@/lib/data/companies";
 
 export const metadata: Metadata = {
   title: "Companies",

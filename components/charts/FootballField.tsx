@@ -1,5 +1,5 @@
-import type { Overview } from "@/lib/companies";
-import type { Dcf } from "@/lib/dcf";
+import type { Overview } from "@/lib/data/companies";
+import type { Dcf } from "@/lib/data/dcf";
 import { niceDate, percent, rupees } from "@/lib/format";
 
 // Compares today's price with the range each method gives, on one scale. Bankers call

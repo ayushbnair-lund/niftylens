@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { getDb } from "@/lib/data/db";
 
 // Company details and chart figures for the pages.
 

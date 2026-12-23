@@ -2,8 +2,8 @@
 
 import { useMemo } from "react";
 import Markdown from "react-markdown";
-import { CitationChip } from "@/components/CitationChip";
-import { noteSources } from "@/lib/sources";
+import { CitationChip } from "@/components/shared/CitationChip";
+import { noteSources } from "@/lib/browser/sources";
 import type { Step } from "@/lib/types";
 
 // A research note. Every "(Source: ...)" the agent wrote is shown as a numbered chip.

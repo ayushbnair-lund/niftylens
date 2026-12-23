@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
-import { Change } from "@/components/Change";
-import type { CompanyRow } from "@/lib/companies";
+import { Change } from "@/components/shared/Change";
+import type { CompanyRow } from "@/lib/data/companies";
 import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
 import { companyLink } from "@/lib/links";
 

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { FinancialCharts } from "@/components/FinancialCharts";
-import { FootballField } from "@/components/FootballField";
-import { PeerTable } from "@/components/PeerTable";
+import { FinancialCharts } from "@/components/charts/FinancialCharts";
+import { FootballField } from "@/components/charts/FootballField";
+import { PeerTable } from "@/components/charts/PeerTable";
 import { CompanyPane } from "@/components/research/CompanyPane";
 import { Workspace } from "@/components/research/Workspace";
-import { Skeleton } from "@/components/Skeleton";
-import { getChartYears, getCompany, getOverview, getPrices } from "@/lib/companies";
-import { getDcf } from "@/lib/dcf";
-import { getExample, getSharedRun } from "@/lib/runs";
-import { comparePeers } from "@/lib/tools";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { getChartYears, getCompany, getOverview, getPrices } from "@/lib/data/companies";
+import { getDcf } from "@/lib/data/dcf";
+import { getExample, getSharedRun } from "@/lib/agent/runs";
+import { comparePeers } from "@/lib/agent/tools";
 
 type Props = PageProps<"/app/research/[ticker]">;
 

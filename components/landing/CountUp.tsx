@@ -2,7 +2,7 @@
 
 import { animate, useInView } from "motion/react";
 import { useEffect, useRef } from "react";
-import { useStill } from "@/lib/use-still";
+import { useStill } from "@/lib/browser/use-still";
 
 // A number that counts up when you first see it. The page arrives with the final number
 // in place, so it is right even if nothing moves.

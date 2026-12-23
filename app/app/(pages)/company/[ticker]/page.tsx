@@ -2,22 +2,22 @@ import { ArrowUpRight, FileSpreadsheet, FileText, MessageCircleQuestion } from "
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Change } from "@/components/Change";
+import { Change } from "@/components/shared/Change";
 import { About } from "@/components/company/About";
 import { ProfileTabs } from "@/components/company/ProfileTabs";
 import { Statements } from "@/components/company/Statements";
-import { DcfSection } from "@/components/DcfSection";
-import { FootballField } from "@/components/FootballField";
-import { PeerTable } from "@/components/PeerTable";
-import { PriceChart } from "@/components/PriceChart";
-import { Skeleton } from "@/components/Skeleton";
-import { YearChart, type ChartFormat } from "@/components/YearChart";
-import { getCompany, getFullYears, getOverview, getPrices } from "@/lib/companies";
-import { getDcf } from "@/lib/dcf";
-import { getDocuments } from "@/lib/documents";
+import { DcfSection } from "@/components/charts/DcfSection";
+import { FootballField } from "@/components/charts/FootballField";
+import { PeerTable } from "@/components/charts/PeerTable";
+import { PriceChart } from "@/components/charts/PriceChart";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { YearChart, type ChartFormat } from "@/components/charts/YearChart";
+import { getCompany, getFullYears, getOverview, getPrices } from "@/lib/data/companies";
+import { getDcf } from "@/lib/data/dcf";
+import { getDocuments } from "@/lib/agent/documents";
 import { crore, niceDate, percent, rupees, times } from "@/lib/format";
 import { researchLink } from "@/lib/links";
-import { comparePeers } from "@/lib/tools";
+import { comparePeers } from "@/lib/agent/tools";
 
 type Props = PageProps<"/app/company/[ticker]">;
 

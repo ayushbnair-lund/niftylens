@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import { Architecture } from "@/components/Architecture";
-import { SideNav } from "@/components/SideNav";
-import { getDataStatus } from "@/lib/companies";
-import { passed, results } from "@/lib/evals";
+import { Architecture } from "@/components/methodology/Architecture";
+import { SideNav } from "@/components/methodology/SideNav";
+import { getDataStatus } from "@/lib/data/companies";
+import { passed, results } from "@/lib/data/evals";
 
 // "How it works" page ("/app/methodology"). The formulas here describe
 // pipeline/compute.py and pipeline/dcf.py. If you change one, change the other.
@@ -78,7 +78,7 @@ const SCHEDULE = [
   ["Test questions", "By hand, after a change to the agent"],
 ];
 
-// The rules the agent is given. See lib/prompt.ts.
+// The rules the agent is given. See lib/agent/prompt.ts.
 const RULES = [
   "Look up every number. Never use one from memory, and never estimate.",
   "Put a source and date after each claim with a number.",

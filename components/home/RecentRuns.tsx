@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { onThreadsChange, readThreads, threadLink, type Thread } from "@/lib/history";
+import { onThreadsChange, readThreads, threadLink, type Thread } from "@/lib/browser/history";
 
 // The last few conversations from this browser, on the dashboard.
 

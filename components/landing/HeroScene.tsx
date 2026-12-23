@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
-import { DitherRidges } from "@/components/DitherRidges";
-import { useStill } from "@/lib/use-still";
+import { DitherRidges } from "@/components/shared/DitherRidges";
+import { useStill } from "@/lib/browser/use-still";
 
 // Picks the picture behind the headline: the 3D mountains, or the flat dotted hills
 // for people who ask for less motion and browsers that can't draw in 3D.

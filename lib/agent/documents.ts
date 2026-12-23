@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { getDb } from "@/lib/data/db";
 
 // Searches the earnings calls and annual reports the pipeline has stored.
 

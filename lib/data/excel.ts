@@ -1,6 +1,6 @@
 import writeExcelFile, { type Cell } from "write-excel-file/node";
-import { getDb } from "@/lib/db";
-import { getDcf, type Dcf } from "@/lib/dcf";
+import { getDb } from "@/lib/data/db";
+import { getDcf, type Dcf } from "@/lib/data/dcf";
 
 // Builds the Excel file for one company. Reported figures are typed in (blue, as
 // analysts do). Everything worked out from them is a live formula (black), so you

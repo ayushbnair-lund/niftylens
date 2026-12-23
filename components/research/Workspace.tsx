@@ -6,13 +6,13 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { askAgent, applyEvent, fromSaved, type Turn } from "@/components/research/ask";
 import { SourcesPanel } from "@/components/research/SourcesPanel";
 import { TurnView } from "@/components/research/TurnView";
-import { followUps } from "@/lib/followups";
+import { followUps } from "@/lib/browser/followups";
 import { simplify } from "@/lib/format";
-import { saveThread, threadWith } from "@/lib/history";
-import { noteSources } from "@/lib/sources";
-import { replay } from "@/lib/replay";
+import { saveThread, threadWith } from "@/lib/browser/history";
+import { noteSources } from "@/lib/browser/sources";
+import { replay } from "@/lib/browser/replay";
 import type { SavedRun } from "@/lib/types";
-import { quietTabs } from "@/lib/quiet-tabs";
+import { quietTabs } from "@/lib/browser/quiet-tabs";
 
 // The research screen. On a wide screen it has three panes: the company on the left,
 // the conversation in the middle, and charts, peers, valuation and sources on the

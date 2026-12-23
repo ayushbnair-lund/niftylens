@@ -1,7 +1,7 @@
 "use client"; // a clock, so it runs in the browser
 
 import { useSyncExternalStore } from "react";
-import { marketStatus } from "@/lib/market";
+import { marketStatus } from "@/lib/browser/market";
 
 // "Market open, 12:51 IST". The dot is filled while the exchange is trading.
 

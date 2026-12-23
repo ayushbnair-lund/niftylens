@@ -1,7 +1,7 @@
 "use client"; // opens when you point at it
 
 import { HoverCard } from "radix-ui";
-import type { Source } from "@/lib/sources";
+import type { Source } from "@/lib/browser/sources";
 
 // The small number after a claim. Pointing at it, or tabbing to it, shows the source
 // and its date. Clicking it opens the Sources tab at that source.

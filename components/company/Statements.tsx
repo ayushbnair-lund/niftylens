@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { Fragment, useState } from "react";
-import type { FullYear } from "@/lib/companies";
+import type { FullYear } from "@/lib/data/companies";
 
 // Four years of accounts. Each main line opens to show the lines behind it.
 

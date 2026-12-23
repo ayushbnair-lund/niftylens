@@ -2,12 +2,12 @@ import { MessageCircleQuestion } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Change } from "@/components/Change";
+import { Change } from "@/components/shared/Change";
 import { CompanyPicker } from "@/components/compare/CompanyPicker";
 import { CompareChart } from "@/components/compare/CompareChart";
 import { MOST } from "@/components/compare/lines";
-import { Skeleton } from "@/components/Skeleton";
-import { getCompanies, getFullYears, type CompanyRow } from "@/lib/companies";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { getCompanies, getFullYears, type CompanyRow } from "@/lib/data/companies";
 import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
 import { companyLink, compareLink, researchLink } from "@/lib/links";
 

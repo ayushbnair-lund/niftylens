@@ -3,10 +3,10 @@
 import { Check, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
-import { AgentTimeline } from "@/components/AgentTimeline";
-import { Note } from "@/components/Note";
-import { CITATION } from "@/lib/sources";
-import type { EvalResult } from "@/lib/evals";
+import { AgentTimeline } from "@/components/shared/AgentTimeline";
+import { Note } from "@/components/shared/Note";
+import { CITATION } from "@/lib/browser/sources";
+import type { EvalResult } from "@/lib/data/evals";
 
 // Every test question. Clicking a row opens everything the agent did to answer it.
 

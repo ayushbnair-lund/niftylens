@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AskBox } from "@/components/AskBox";
-import { getCompanyList } from "@/lib/companies";
+import { AskBox } from "@/components/home/AskBox";
+import { getCompanyList } from "@/lib/data/companies";
 
 export const metadata: Metadata = { title: "New research" };
 

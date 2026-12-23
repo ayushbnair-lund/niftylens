@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SUGGESTIONS } from "@/lib/examples";
+import { SUGGESTIONS } from "@/lib/data/examples";
 import { researchLink } from "@/lib/links";
 
 // Questions to start with, by subject. Clicking one asks it.

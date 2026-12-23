@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { getDb } from "@/lib/data/db";
 
 // Reads the discounted cash flow the pipeline worked out (see pipeline/dcf.py).
 

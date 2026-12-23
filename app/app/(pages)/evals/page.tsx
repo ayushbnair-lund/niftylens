@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EvalTable } from "@/components/evals/EvalTable";
 import { ScoreRing } from "@/components/evals/ScoreRing";
-import { results, runDay, runs } from "@/lib/evals";
+import { results, runDay, runs } from "@/lib/data/evals";
 import { niceDate } from "@/lib/format";
 
 // Test results page ("/app/evals"). Failures are shown as openly as passes.

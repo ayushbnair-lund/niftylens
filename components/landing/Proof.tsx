@@ -2,7 +2,7 @@ import { ArrowRight, Check, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CountUp } from "@/components/landing/CountUp";
-import { passed, results } from "@/lib/evals";
+import { passed, results } from "@/lib/data/evals";
 
 // What the site covers, and how the agent did in its tests. Any it failed are listed first.
 

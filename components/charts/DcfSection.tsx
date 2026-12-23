@@ -1,5 +1,5 @@
 import { niceDate, percent, rupees } from "@/lib/format";
-import type { Dcf } from "@/lib/dcf";
+import type { Dcf } from "@/lib/data/dcf";
 
 // The discounted cash flow, with every assumption shown and a grid of how the
 // answer changes. All figures were worked out by the pipeline.

@@ -3,7 +3,7 @@
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
-import { toolIcon, toolLabel } from "@/components/AgentTimeline";
+import { toolIcon, toolLabel } from "@/components/shared/AgentTimeline";
 import { usePlayer } from "@/components/landing/usePlayer";
 import { researchLink } from "@/lib/links";
 import type { SavedRun } from "@/lib/types";

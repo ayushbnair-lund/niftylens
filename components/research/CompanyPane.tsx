@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Change } from "@/components/Change";
-import { Sparkline } from "@/components/Sparkline";
-import type { ChartYear, Overview, PricePoint } from "@/lib/companies";
+import { Change } from "@/components/shared/Change";
+import { Sparkline } from "@/components/charts/Sparkline";
+import type { ChartYear, Overview, PricePoint } from "@/lib/data/companies";
 import { companyLink } from "@/lib/links";
 import { crore, niceDate, percent, rupees, times } from "@/lib/format";
 

@@ -2,9 +2,9 @@
 
 import { useInView } from "motion/react";
 import { useEffect, useMemo, useState, type RefObject } from "react";
-import { framesOf } from "@/lib/replay";
+import { framesOf } from "@/lib/browser/replay";
 import type { SavedRun } from "@/lib/types";
-import { useStill } from "@/lib/use-still";
+import { useStill } from "@/lib/browser/use-still";
 
 // Plays a saved run like a video: play, pause, and speed. It starts by itself when it
 // scrolls into view. For people who ask their device for less motion it opens on the

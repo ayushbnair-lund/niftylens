@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 import { PAGES } from "@/components/shell/pages";
-import { findCompany, suggest, type Listed } from "@/lib/find-company";
+import { findCompany, suggest, type Listed } from "@/lib/browser/find-company";
 import { companyLink, researchLink } from "@/lib/links";
-import { onOpenPalette } from "@/lib/palette";
+import { onOpenPalette } from "@/lib/browser/palette";
 
 // The command palette: find a company, jump to a page, or type a question and press
 // Enter to ask the agent. If it can't tell which company a question is about, it

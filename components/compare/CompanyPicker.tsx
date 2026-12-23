@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { LINES, MOST } from "@/components/compare/lines";
-import { suggest, type Listed } from "@/lib/find-company";
+import { suggest, type Listed } from "@/lib/browser/find-company";
 import { compareLink } from "@/lib/links";
 
 // The companies being compared, each with its line, and a button to add another.

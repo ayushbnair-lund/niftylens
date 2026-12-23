@@ -1,14 +1,14 @@
 import { isStepCount, streamText, type LanguageModel } from "ai";
-import { unmatchedCitations, unmatchedNumbers } from "@/lib/check";
-import { getDb } from "@/lib/db";
-import { backupModel, model } from "@/lib/model";
-import { systemPrompt } from "@/lib/prompt";
+import { unmatchedCitations, unmatchedNumbers } from "@/lib/agent/check";
+import { getDb } from "@/lib/data/db";
+import { backupModel, model } from "@/lib/agent/model";
+import { systemPrompt } from "@/lib/agent/prompt";
 import {
   RUNS_PER_DAY, cancelRun, findTodaysAnswer, finishRun, getSharedRun, hashIp, isEvalRun, shareCode, startRun,
-} from "@/lib/runs";
-import { summarize } from "@/lib/summary";
-import { documentLinks } from "@/lib/documents";
-import { tools } from "@/lib/tools";
+} from "@/lib/agent/runs";
+import { summarize } from "@/lib/agent/summary";
+import { documentLinks } from "@/lib/agent/documents";
+import { tools } from "@/lib/agent/tools";
 import type { AgentEvent, SavedRun, Step } from "@/lib/types";
 
 // Agent endpoint: POST /api/agent with { ticker, question, after }. "after" lists the

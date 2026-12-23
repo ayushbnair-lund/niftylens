@@ -1,10 +1,10 @@
 import { cacheLife } from "next/cache";
-import { getCompanies, getDataStatus, getFullYears, getHills, getOverview } from "@/lib/companies";
-import { getDb } from "@/lib/db";
-import { getDcf } from "@/lib/dcf";
-import { searchDocuments } from "@/lib/documents";
-import { EXAMPLES } from "@/lib/examples";
-import { getExample } from "@/lib/runs";
+import { getCompanies, getDataStatus, getFullYears, getHills, getOverview } from "@/lib/data/companies";
+import { getDb } from "@/lib/data/db";
+import { getDcf } from "@/lib/data/dcf";
+import { searchDocuments } from "@/lib/agent/documents";
+import { EXAMPLES } from "@/lib/data/examples";
+import { getExample } from "@/lib/agent/runs";
 
 // Everything the front page shows, all of it from the database. The page is ready
 // before anyone visits, so it opens at once. "use cache" keeps a copy and reads the

@@ -3,7 +3,7 @@
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { clearThreads, deleteThread, onThreadsChange, readThreads, threadLink, type Thread } from "@/lib/history";
+import { clearThreads, deleteThread, onThreadsChange, readThreads, threadLink, type Thread } from "@/lib/browser/history";
 
 // Every conversation this browser remembers. Opening one brings back all of it.
 

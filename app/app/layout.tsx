@@ -5,7 +5,7 @@ import { MarketClock } from "@/components/shell/MarketClock";
 import { SearchButton } from "@/components/shell/SearchButton";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TabBar } from "@/components/shell/TabBar";
-import { getCompanyList, getDataStatus } from "@/lib/companies";
+import { getCompanyList, getDataStatus } from "@/lib/data/companies";
 
 async function Palette() {
   await connection(); // read the database on each visit, not when the site is built

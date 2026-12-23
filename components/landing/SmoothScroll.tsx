@@ -2,7 +2,7 @@
 
 import "lenis/dist/lenis.css";
 import { useEffect } from "react";
-import { loadGsap } from "@/lib/gsap";
+import { loadGsap } from "@/lib/browser/gsap";
 
 // Makes scrolling on the front page glide. The app itself scrolls normally.
 export function SmoothScroll() {

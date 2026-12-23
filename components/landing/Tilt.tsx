@@ -2,7 +2,7 @@
 
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import type { ReactNode } from "react";
-import { useStill } from "@/lib/use-still";
+import { useStill } from "@/lib/browser/use-still";
 
 // A card that tips towards the mouse, by a few degrees at most.
 export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {

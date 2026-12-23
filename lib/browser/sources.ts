@@ -1,4 +1,4 @@
-import { niceDate } from "./format.ts";
+import { niceDate } from "../format.ts";
 import type { Step } from "@/lib/types";
 
 // Finds the sources in a finished note. The agent writes one after every claim, such

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { niceDate } from "@/lib/format";
-import type { comparePeers } from "@/lib/tools";
+import type { comparePeers } from "@/lib/agent/tools";
 
 // The peer comparison table. It shows exactly what the agent's compare_peers tool
 // returns, so the table and the note can't disagree.

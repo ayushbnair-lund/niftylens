@@ -1,12 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FootballField } from "@/components/FootballField";
+import { FootballField } from "@/components/charts/FootballField";
 import { Tilt } from "@/components/landing/Tilt";
-import { Note } from "@/components/Note";
-import type { FullYear, Overview } from "@/lib/companies";
-import type { Dcf } from "@/lib/dcf";
-import type { Excerpt } from "@/lib/documents";
+import { Note } from "@/components/shared/Note";
+import type { FullYear, Overview } from "@/lib/data/companies";
+import type { Dcf } from "@/lib/data/dcf";
+import type { Excerpt } from "@/lib/agent/documents";
 import { crore, percent } from "@/lib/format";
 import type { SavedRun } from "@/lib/types";
 

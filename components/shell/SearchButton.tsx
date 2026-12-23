@@ -2,7 +2,7 @@
 
 import { Search } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import { openPalette } from "@/lib/palette";
+import { openPalette } from "@/lib/browser/palette";
 
 // The box in the top bar. It looks like a search field, but clicking it opens the
 // command palette. The shortcut shown is the one for your computer.

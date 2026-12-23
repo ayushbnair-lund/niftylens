@@ -4,7 +4,7 @@ import { hierarchy, treemap } from "d3-hierarchy";
 import Link from "next/link";
 import { Tooltip } from "radix-ui";
 import { useMemo, useState } from "react";
-import type { CompanyRow } from "@/lib/companies";
+import type { CompanyRow } from "@/lib/data/companies";
 import { crore, rupees, signedPercent } from "@/lib/format";
 import { companyLink } from "@/lib/links";
 

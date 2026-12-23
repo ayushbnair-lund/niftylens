@@ -4,7 +4,7 @@ import { ArrowUp } from "lucide-react";
 import { useInView } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useStill } from "@/lib/use-still";
+import { useStill } from "@/lib/browser/use-still";
 
 // A big question box that types out one example after another. Clicking it opens the
 // app with the question on screen already filled in.

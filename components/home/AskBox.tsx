@@ -3,9 +3,9 @@
 import { ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { findCompany, suggest, type Listed } from "@/lib/find-company";
+import { findCompany, suggest, type Listed } from "@/lib/browser/find-company";
 import { researchLink } from "@/lib/links";
-import { openPalette } from "@/lib/palette";
+import { openPalette } from "@/lib/browser/palette";
 
 // The big question box. As you type a company's name it offers to finish it, and
 // once it knows which company you mean, it says so.

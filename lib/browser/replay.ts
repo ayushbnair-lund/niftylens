@@ -1,4 +1,4 @@
-import { CITATION } from "@/lib/sources";
+import { CITATION } from "@/lib/browser/sources";
 import type { Step } from "@/lib/types";
 
 // Plays back a saved run, so visitors can watch how the agent worked without using

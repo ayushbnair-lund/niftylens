@@ -1,9 +1,9 @@
 "use client"; // builds itself as you scroll
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { TOOL_NAMES } from "@/components/AgentTimeline";
-import { Note } from "@/components/Note";
-import { loadGsap } from "@/lib/gsap";
+import { TOOL_NAMES } from "@/components/shared/AgentTimeline";
+import { Note } from "@/components/shared/Note";
+import { loadGsap } from "@/lib/browser/gsap";
 import type { SavedRun } from "@/lib/types";
 
 // How a note gets made, in four parts. On a wide screen the section holds still while

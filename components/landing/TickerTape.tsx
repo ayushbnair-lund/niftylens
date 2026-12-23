@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Change } from "@/components/Change";
+import { Change } from "@/components/shared/Change";
 import { rupees } from "@/lib/format";
 import { companyLink } from "@/lib/links";
 

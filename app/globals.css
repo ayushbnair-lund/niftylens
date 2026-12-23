@@ -185,7 +185,7 @@ h1,
 [role="tab"]:focus-visible {
   outline-offset: -2px;
 }
-/* Not after a mouse click, though (see lib/quiet-tabs.ts). */
+/* Not after a mouse click, though (see lib/browser/quiet-tabs.ts). */
 [data-mouse] > [role="tab"]:focus-visible {
   outline: none;
 }

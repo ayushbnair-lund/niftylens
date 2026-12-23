@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Change } from "@/components/Change";
-import type { PricePoint } from "@/lib/companies";
+import { Change } from "@/components/shared/Change";
+import type { PricePoint } from "@/lib/data/companies";
 import { niceDate, rupees } from "@/lib/format";
 
 // Daily closing prices, for up to 5 years.

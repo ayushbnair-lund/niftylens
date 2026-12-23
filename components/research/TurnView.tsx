@@ -3,8 +3,8 @@
 import { Check, Copy, FileDown, Link2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { AgentTimeline } from "@/components/AgentTimeline";
-import { Note } from "@/components/Note";
+import { AgentTimeline } from "@/components/shared/AgentTimeline";
+import { Note } from "@/components/shared/Note";
 import type { Turn } from "@/components/research/ask";
 import { niceDate } from "@/lib/format";
 

@@ -2,7 +2,7 @@
 
 import { Tabs } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
-import { quietTabs } from "@/lib/quiet-tabs";
+import { quietTabs } from "@/lib/browser/quiet-tabs";
 
 // The tabs on a company's profile. The open tab is kept in the web address, such as
 // #valuation, so a link can point straight at it.

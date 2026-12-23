@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { getDb } from "@/lib/db";
+import { getDb } from "@/lib/data/db";
 import { simplify } from "@/lib/format";
 import type { SavedRun, Step } from "@/lib/types";
 

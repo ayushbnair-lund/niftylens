@@ -1,5 +1,5 @@
-import { YearChart, type ChartFormat } from "@/components/YearChart";
-import type { ChartYear } from "@/lib/companies";
+import { YearChart, type ChartFormat } from "@/components/charts/YearChart";
+import type { ChartYear } from "@/lib/data/companies";
 
 // Four charts over the last 4 years: revenue, EBITDA margin, ROE and free cash flow.
 // For banks and NBFCs: net interest income, net interest margin, ROE and loans.

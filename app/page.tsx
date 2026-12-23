@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
-import { DitherRidges } from "@/components/DitherRidges";
+import { DitherRidges } from "@/components/shared/DitherRidges";
 import { Boot } from "@/components/landing/Boot";
 import { Features } from "@/components/landing/Features";
 import { HeroScene } from "@/components/landing/HeroScene";
@@ -12,9 +12,9 @@ import { SmoothScroll } from "@/components/landing/SmoothScroll";
 import { TickerTape } from "@/components/landing/TickerTape";
 import { TypedAsk } from "@/components/landing/TypedAsk";
 import { WatchRun } from "@/components/landing/WatchRun";
-import { EXAMPLES } from "@/lib/examples";
+import { EXAMPLES } from "@/lib/data/examples";
 import { crore, percent, times } from "@/lib/format";
-import { getLanding } from "@/lib/landing";
+import { getLanding } from "@/lib/data/landing";
 import { GITHUB, LINKEDIN, PORTFOLIO } from "@/lib/links";
 import type { SavedRun } from "@/lib/types";
 

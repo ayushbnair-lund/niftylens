@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { AskBox } from "@/components/AskBox";
-import { DitherRidges } from "@/components/DitherRidges";
-import { MarketMap } from "@/components/MarketMap";
-import { RecentRuns } from "@/components/RecentRuns";
-import { Skeleton } from "@/components/Skeleton";
-import { SuggestedQuestions } from "@/components/SuggestedQuestions";
-import { getCompanies, getCompanyList, getDataStatus, getHills } from "@/lib/companies";
+import { AskBox } from "@/components/home/AskBox";
+import { DitherRidges } from "@/components/shared/DitherRidges";
+import { MarketMap } from "@/components/home/MarketMap";
+import { RecentRuns } from "@/components/home/RecentRuns";
+import { Skeleton } from "@/components/shared/Skeleton";
+import { SuggestedQuestions } from "@/components/home/SuggestedQuestions";
+import { getCompanies, getCompanyList, getDataStatus, getHills } from "@/lib/data/companies";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
