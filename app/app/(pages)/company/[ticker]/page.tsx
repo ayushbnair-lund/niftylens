@@ -23,7 +23,11 @@ type Props = PageProps<"/app/company/[ticker]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = await getCompany(decodeURIComponent((await params).ticker).toUpperCase());
-  return { title: company?.name ?? "Not covered" };
+  if (!company) return { title: "Not covered" };
+  return {
+    title: company.name,
+    description: `${company.name}: share price, yearly accounts, ratios, peers, valuation and company documents, each with its source and date.`,
+  };
 }
 
 const RATIOS: Record<"company" | "lender", [key: string, title: string, format: ChartFormat][]> = {

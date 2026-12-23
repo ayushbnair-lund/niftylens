@@ -4,6 +4,8 @@ An AI agent that researches Indian stocks. You pick an NSE-listed company and as
 
 **Live site: [niftylens-lilac.vercel.app](https://niftylens-lilac.vercel.app)**
 
+![The front page, with mountains drawn from real share prices](docs/images/home.png)
+
 ![The agent's steps and its note on whether Titan is expensive](docs/images/research.png)
 
 ## Why it's different
@@ -12,15 +14,18 @@ AI models are good at explaining numbers and bad at remembering or calculating t
 
 - **Python calculates every figure in advance.** The AI only picks what to look up, and explains it.
 - **Code checks every note.** If a number or a cited page isn't in what the agent looked up, the note is rewritten or not shown as finished.
-- **You can see each step.** The page shows what the agent looked up, what came back and how long it took.
-- **It is tested in public.** The agent passed 23 of 24 test questions on 23 December 2026. The [Evals page](https://niftylens-lilac.vercel.app/evals) shows every answer, including the failure.
+- **You can see each step.** The page shows what the agent looked up, what came back and how long it took. Click any source number in a note to see where the figure came from.
+- **It is tested in public.** The agent passed all 32 test questions on 23 December 2026. Its answers vary a little from run to run, so expect some runs to score lower. The [Evals page](https://niftylens-lilac.vercel.app/app/evals) shows every answer and every step.
 
 ## What it can do
 
 - **Research notes** on 45 of the Nifty 50, including banks and NBFCs, which get their own ratios.
+- **Follow-up questions** that carry on the same conversation.
 - **Company documents:** searches the last four earnings calls and the latest annual report.
 - **Two valuations:** a range based on peers, and a DCF with every assumption shown.
+- **A market map, a screener and side-by-side comparison** of up to four companies.
 - **Excel download** with live formulas, so you can change the assumptions yourself.
+- **No account needed.** Past questions are kept in your own browser.
 
 ## How it works
 
@@ -48,13 +53,14 @@ Yahoo Finance often blocks or limits cloud servers, so data is downloaded once a
 | Part | Built with |
 | --- | --- |
 | Website | Next.js, TypeScript, Tailwind CSS, Recharts, hosted on Vercel |
+| Front page | Three.js for the mountains, which are drawn from real share prices, and GSAP for the scrolling |
 | Agent | Vercel AI SDK with Google Gemini, plus a backup model |
 | Database | Neon Postgres |
 | Data pipeline | Python, pandas, yfinance and pypdf, run by GitHub Actions |
 
-The [Methodology page](https://niftylens-lilac.vercel.app/methodology) explains every formula.
+The [Methodology page](https://niftylens-lilac.vercel.app/app/methodology) explains every formula.
 
-![Charts for Titan and a comparison with its peers](docs/images/charts.png)
+![What Titan is worth by four methods, against today's price](docs/images/charts.png)
 
 ## How it is tested
 
@@ -62,7 +68,7 @@ The [Methodology page](https://niftylens-lilac.vercel.app/methodology) explains 
 - **Data:** revenue and net income for Titan, TCS and Asian Paints were compared with Screener over 4 years. 23 of 24 figures were within 2%. The other was 2.1% lower, because Screener's net profit includes minority interest and this project's doesn't. Equity was compared for all 45 companies and matched within 1%.
 - **Formulas:** each one has unit tests, which run before every data update.
 
-![The Evals page, showing 23 of 24 passed](docs/images/evals.png)
+![The Evals page, showing 32 of 32 passed](docs/images/evals.png)
 
 ## Limitations
 

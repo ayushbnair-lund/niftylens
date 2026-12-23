@@ -62,7 +62,8 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
                         its new holiday list each December. /palette.ts opens the command palette
   /landing.ts           Everything the front page shows
   /gsap.ts              Loads the scroll animation library after the page has drawn. /use-still.ts tells whether
-                        the visitor asked their device for less motion
+                        the visitor asked their device for less motion. /quiet-tabs.ts hides the
+                        keyboard outline when a tab is clicked with a mouse
   /evals.ts             Reads the two eval files for the pages
   /companies.ts         Figures for the pages. /format.ts turns them into text
   /runs.ts              Saves runs, counts the daily limit, and makes the codes in share links
@@ -151,7 +152,7 @@ Choices behind these formulas:
 - If Yahoo has no Total Revenue (Asian Paints), use Operating Revenue and add a note.
 
 ## Agent tools
-Each tool returns data plus `source` and `as_of` fields. Numbers are returned as finished text ("37.1%", "₹87,584 crore") so the LLM has nothing to convert. Missing values say "not available". Yearly figures state their direction ("down from ₹9,368 crore"), because the LLM once wrote "rise" for a fall. Simple comparisons (peer medians, "2.6% above", price change over a period) are done in the tool code, never by the LLM. The peer comparison, valuation and price history tools only work for researchable companies.
+Each tool returns data plus `source` and `as_of` fields. Numbers are returned as finished text ("37.1%", "₹87,584 crore") so the LLM has nothing to convert. Missing values say "not available". Yearly figures state their direction and the earlier year ("down from ₹9,368 crore in FY2025"), because the LLM once wrote "rise" for a fall, and put the wrong year on the older figure. Simple comparisons (peer medians, "2.6% above", price change over a period) are done in the tool code, never by the LLM. The peer comparison, valuation and price history tools only work for researchable companies.
 1. `search_company(query)`: find a ticker by name. Also returns the company's `notes`
 2. `get_snapshot(ticker)`: price, market cap, multiples, 52-week range
 3. `get_financials(ticker, years)`: up to 4 years of key line items

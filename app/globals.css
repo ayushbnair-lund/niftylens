@@ -185,6 +185,10 @@ h1,
 [role="tab"]:focus-visible {
   outline-offset: -2px;
 }
+/* Not after a mouse click, though (see lib/quiet-tabs.ts). */
+[data-mouse] > [role="tab"]:focus-visible {
+  outline: none;
+}
 
 /* Links such as "Peers" at the top of a company page glide down to their section. */
 @media (prefers-reduced-motion: no-preference) {

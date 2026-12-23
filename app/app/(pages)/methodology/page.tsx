@@ -10,7 +10,10 @@ import { passed, results } from "@/lib/evals";
 // "How it works" page ("/app/methodology"). The formulas here describe
 // pipeline/compute.py and pipeline/dcf.py. If you change one, change the other.
 
-export const metadata: Metadata = { title: "Methodology" };
+export const metadata: Metadata = {
+  title: "Methodology",
+  description: "How NiftyLens works: where the data comes from, every formula, the rules the AI follows, and the limits.",
+};
 
 const RATIOS = [
   ["EBITDA", "EBIT + depreciation. Includes other income"],

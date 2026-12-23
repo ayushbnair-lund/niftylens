@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CountUp } from "@/components/landing/CountUp";
 import { passed, results } from "@/lib/evals";
 
-// What the site covers, and how the agent did in its tests, including what it got wrong.
+// What the site covers, and how the agent did in its tests. Any it failed are listed first.
 
 const SHOWN = 5; // questions in the short table
 
@@ -23,7 +23,7 @@ export function Proof({ companies, documents, date }: { companies: number; docum
   return (
     <section aria-labelledby="proof-title" className="border-y border-line bg-raise">
       <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-28">
-        <h2 id="proof-title" className="headline text-balance text-4xl sm:text-5xl">Tested, with the failures left in</h2>
+        <h2 id="proof-title" className="headline text-balance text-4xl sm:text-5xl">Tested on {results.length} real questions</h2>
         <dl className="mt-12 grid grid-cols-2 gap-y-10 lg:grid-cols-4">
           {tiles.map(([value, label]) => (
             <div key={label} className="flex flex-col-reverse justify-end border-l border-line-strong pl-5">

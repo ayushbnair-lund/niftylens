@@ -12,6 +12,7 @@ import { saveThread, threadWith } from "@/lib/history";
 import { noteSources } from "@/lib/sources";
 import { replay } from "@/lib/replay";
 import type { SavedRun } from "@/lib/types";
+import { quietTabs } from "@/lib/quiet-tabs";
 
 // The research screen. On a wide screen it has three panes: the company on the left,
 // the conversation in the middle, and charts, peers, valuation and sources on the
@@ -163,7 +164,7 @@ export function Workspace({
         {profile}
       </div>
 
-      <Tabs.List
+      <Tabs.List {...quietTabs}
         aria-label="Research"
         className="sticky top-14 z-10 flex gap-3 overflow-x-auto sm:gap-5 border-b border-line bg-background px-4 sm:px-6 xl:static xl:col-start-3 xl:row-start-1 xl:border-l xl:px-5 print:hidden"
       >

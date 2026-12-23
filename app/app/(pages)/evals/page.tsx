@@ -6,7 +6,10 @@ import { niceDate } from "@/lib/format";
 
 // Test results page ("/app/evals"). Failures are shown as openly as passes.
 
-export const metadata: Metadata = { title: "Evals" };
+export const metadata: Metadata = {
+  title: "Evals",
+  description: "How the NiftyLens agent did on its test questions, with every answer and every step it took.",
+};
 
 export default function EvalsPage() {
   const rewritten = results.filter((result) => result.rewritten).length;

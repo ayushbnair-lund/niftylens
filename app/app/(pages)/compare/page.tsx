@@ -11,7 +11,10 @@ import { getCompanies, getFullYears, type CompanyRow } from "@/lib/companies";
 import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
 import { companyLink, compareLink, researchLink } from "@/lib/links";
 
-export const metadata: Metadata = { title: "Compare" };
+export const metadata: Metadata = {
+  title: "Compare",
+  description: "Put two to four Nifty 50 companies side by side: valuation, returns, margins, growth and debt.",
+};
 
 // Which figures to compare, and which way round is better. "better" is left out where
 // neither is: a higher share price means nothing.
@@ -121,7 +124,7 @@ async function Comparison({ wanted }: { wanted: string[] }) {
         </Link>
       </div>
 
-      <div className="mt-8 overflow-x-auto">
+      <div className="relative mt-8 overflow-x-auto">
         <table className="w-full border-separate border-spacing-0 text-right tabular-nums">
           <thead>
             <tr>

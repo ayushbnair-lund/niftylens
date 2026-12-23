@@ -17,7 +17,11 @@ type Props = PageProps<"/app/research/[ticker]">;
 // The browser tab title, e.g. "Titan Company | NiftyLens".
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = await getCompany(decodeURIComponent((await params).ticker).toUpperCase());
-  return { title: company ? `Research ${company.name}` : "Not covered" };
+  if (!company) return { title: "Not covered" };
+  return {
+    title: `Research ${company.name}`,
+    description: `Ask an AI agent about ${company.name}. It looks up the accounts, peers and filings, and gives a source for every number.`,
+  };
 }
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");

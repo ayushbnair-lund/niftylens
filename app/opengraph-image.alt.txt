@@ -1,1 +1,1 @@
-NiftyLens: stock research where every number has a source
+NiftyLens: equity research, done by an agent. Every number sourced.

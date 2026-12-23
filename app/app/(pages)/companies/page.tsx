@@ -5,7 +5,10 @@ import { CompanyTable } from "@/components/CompanyTable";
 import { Skeleton } from "@/components/Skeleton";
 import { getCompanies, getDataStatus } from "@/lib/companies";
 
-export const metadata: Metadata = { title: "Companies" };
+export const metadata: Metadata = {
+  title: "Companies",
+  description: "Compare the Nifty 50 companies NiftyLens covers by size, valuation, returns and growth.",
+};
 
 async function Companies() {
   await connection(); // read the database on each visit, not when the site is built
