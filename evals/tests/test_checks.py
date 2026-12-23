@@ -24,6 +24,8 @@ def test_directions_accepts_right_words():
 
 def test_directions_does_not_read_a_year_as_a_figure():
     assert not e.check_directions("Revenue: ₹27,610 crore for FY2026, up from ₹23,769 crore")
+    assert not e.check_directions("ROE: 23.0% for FY2026, down from 25.2% for FY2025")
+    assert e.check_directions("ROE: 25.2% in FY2026, down from 23.0% in FY2025")
 
 
 def test_directions_understands_ratios_written_with_a_colon():

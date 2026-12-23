@@ -157,8 +157,8 @@ def check_directions(answer):
     wrong = []
     for pattern in patterns:
         for match in re.finditer(pattern, text, re.IGNORECASE):
-            if re.fullmatch(r"20\d\d,?", match["after"]) and "₹" in match["before"]:
-                continue  # "₹27,610 crore for FY2026, up from ₹23,769 crore": 2026 is the year
+            if text[max(0, match.start("after") - 2):match.start("after")] == "FY":
+                continue  # "23.0% for FY2026, down from 25.2%": 2026 is the year, not a figure
             before, after = (to_number(match[k].replace("·", ".")) for k in ("before", "after"))
             said_up = re.fullmatch(UP, match["word"], re.IGNORECASE) is not None
             # "Debt to equity improved" can mean it fell, so it says nothing about direction.
