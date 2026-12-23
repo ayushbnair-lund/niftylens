@@ -16,7 +16,7 @@ from universe import ALL_TICKERS, COMPANIES, PEER_ONLY
 
 # Fewer than this means something went badly wrong, so nothing is saved.
 MIN_COMPANIES = 30
-MIN_WITH_PEERS = 95  # out of 106. Peer medians from too few peers would mislead
+MIN_WITH_PEERS = 103  # out of 106. Missing peers would shift medians and fair values
 
 
 # --- Printing -----------------------------------------------------------------

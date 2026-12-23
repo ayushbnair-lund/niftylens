@@ -19,6 +19,7 @@ logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 MIN_YEARS = 3  # a company needs at least this many complete years
 ATTEMPTS = 3  # tries per company before giving up
 WORKERS = 6  # companies downloaded at the same time
+RETRY_PAUSES = [20, 40]  # seconds to wait before going back to the failures
 PRICE_YEARS = 5  # how far back daily prices go
 
 # Our name for each number -> (which statement, Yahoo's name for it).
@@ -226,10 +227,22 @@ def fetch_all(tickers):
         return ticker, None, reason
 
     data, failures = {}, {}
-    with ThreadPoolExecutor(WORKERS) as pool:
-        for ticker, company, reason in pool.map(attempt, tickers):
-            if company:
-                data[ticker] = company
-            else:
-                failures[ticker] = reason
+
+    def download(some_tickers, workers):
+        with ThreadPoolExecutor(workers) as pool:
+            for ticker, company, reason in pool.map(attempt, some_tickers):
+                if company:
+                    data[ticker] = company
+                    failures.pop(ticker, None)
+                else:
+                    failures[ticker] = reason
+
+    download(tickers, WORKERS)
+    # On GitHub, Yahoo leaves blanks for a few companies each time. Going back
+    # to them later, two at a time, usually fills the gaps.
+    for pause in RETRY_PAUSES:
+        if failures:
+            print(f"Trying {len(failures)} again in {pause}s: {', '.join(failures)}")
+            time.sleep(pause)
+            download(list(failures), 2)
     return data, failures
