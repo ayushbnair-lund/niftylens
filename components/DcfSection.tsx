@@ -14,8 +14,8 @@ export function DcfSection({ dcf }: { dcf: Dcf }) {
     ["Beta", dcf.beta.toFixed(2)],
   ];
   return (
-    <section id="dcf" className="mt-12 break-inside-avoid">
-      <h2 className="text-lg font-semibold tracking-tight">Discounted cash flow (DCF)</h2>
+    <section className="break-inside-avoid">
+      <h3 className="font-semibold tracking-tight">Discounted cash flow, in detail</h3>
       <p className="mt-3">
         {rupees(dcf.value_low)} to {rupees(dcf.value_high)} per share, against a price of {rupees(dcf.price)}.{" "}
         <span className="text-muted">

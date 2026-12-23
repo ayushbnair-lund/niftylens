@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Change } from "@/components/Change";
 import { Sparkline } from "@/components/Sparkline";
 import type { ChartYear, Overview, PricePoint } from "@/lib/companies";
+import { companyLink } from "@/lib/links";
 import { crore, niceDate, percent, rupees, times } from "@/lib/format";
 
 // The left pane of the research screen: which company this is, and its key figures.
@@ -64,7 +65,7 @@ export function CompanyPane({
           ))}
         </dl>
         <Link
-          href={`/app/company/${encodeURIComponent(company.ticker)}`}
+          href={companyLink(company.ticker)}
           className="mt-5 block rounded-full border border-line-strong px-4 py-2 text-center text-sm transition-colors hover:border-faint hover:bg-surface print:hidden"
         >
           Open company profile

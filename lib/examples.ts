@@ -10,3 +10,21 @@ export const EXAMPLES = [
   { ticker: "ITC.NS", name: "ITC", question: "What growth does ITC's share price assume?" },
   { ticker: "INDIGO.NS", name: "IndiGo", question: "What is IndiGo's fair value, and should I buy it?" },
 ];
+
+// The questions on the dashboard, by subject.
+const [titan, asianPaints, bel, axis, itc] = EXAMPLES;
+export const SUGGESTIONS = [
+  { group: "Valuation", questions: [titan, itc] },
+  {
+    group: "Margins",
+    questions: [asianPaints, { ticker: "TCS.NS", name: "TCS", question: "How have TCS's margins changed over four years?" }],
+  },
+  { group: "Management commentary", questions: [bel, axis] },
+  {
+    group: "Risks",
+    questions: [
+      { ticker: "TATASTEEL.NS", name: "Tata Steel", question: "What risks does Tata Steel's annual report describe?" },
+      { ticker: "ADANIENT.NS", name: "Adani Enterprises", question: "How has Adani Enterprises' debt changed?" },
+    ],
+  },
+];

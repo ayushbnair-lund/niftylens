@@ -2,20 +2,26 @@
 
 import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Change } from "@/components/Change";
 import type { PricePoint } from "@/lib/companies";
-import { niceDate, rupees, signedPercent } from "@/lib/format";
+import { niceDate, rupees } from "@/lib/format";
 
 // Daily closing prices, for up to 5 years.
 
 const PERIODS = [
+  { label: "1M", months: 1 },
   { label: "6M", months: 6 },
   { label: "1Y", months: 12 },
-  { label: "3Y", months: 36 },
   { label: "5Y", months: 60 },
 ];
 
-const monthAndYear = (day: string) =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+// "Mar 2025" on a long chart, "3 Mar" on a short one.
+const shortDate = (day: string, months: number) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
+    month: "short",
+    ...(months > 6 ? { year: "numeric" } : { day: "numeric" }),
+    timeZone: "UTC",
+  });
 
 export function PriceChart({ prices }: { prices: PricePoint[] }) {
   const [months, setMonths] = useState(12);
@@ -29,36 +35,35 @@ export function PriceChart({ prices }: { prices: PricePoint[] }) {
   const change = last.close / shown[0].close - 1;
 
   return (
-    <section id="price" className="mt-12 break-inside-avoid">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 className="text-lg font-semibold tracking-tight">Share price</h2>
-        <div className="flex gap-1 print:hidden" role="group" aria-label="Period">
+    <section aria-label="Share price" className="break-inside-avoid">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <p className="text-sm">
+          <Change value={change} />{" "}
+          <span className="text-muted">
+            since {niceDate(shown[0].day)}, from {rupees(shown[0].close)} to {rupees(last.close)}
+          </span>
+        </p>
+        <div className="flex rounded-full border border-line-strong p-1 print:hidden" role="group" aria-label="Period">
           {PERIODS.map((period) => (
             <button
               key={period.label}
               type="button"
               aria-pressed={months === period.months}
               onClick={() => setMonths(period.months)}
-              className="px-2.5 py-1 font-mono text-xs text-muted transition-colors hover:text-foreground aria-pressed:bg-line aria-pressed:text-foreground"
+              className="rounded-full px-3 py-1 font-mono text-xs text-muted transition-colors hover:text-foreground aria-pressed:bg-surface-2 aria-pressed:text-foreground"
             >
               {period.label}
             </button>
           ))}
         </div>
       </div>
-      <p className="mt-2 text-sm">
-        <span className="font-mono">{signedPercent(change)}</span>{" "}
-        <span className="text-muted">
-          since {niceDate(shown[0].day)}, from {rupees(shown[0].close)} to {rupees(last.close)}
-        </span>
-      </p>
-      <div className="mt-3 h-72">
-        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 848, height: 288 }}>
+      <div className="mt-3 h-64 sm:h-80">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 1200, height: 320 }}>
           <LineChart data={shown} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis
               dataKey="day"
-              tickFormatter={monthAndYear}
+              tickFormatter={(day) => shortDate(day, months)}
               minTickGap={70}
               tickMargin={10}
               tickLine={false}

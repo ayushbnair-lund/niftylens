@@ -27,7 +27,7 @@ export function FootballField({ overview, dcf }: { overview: Overview; dcf?: Dcf
       <figcaption className="text-pretty text-sm text-muted">
         Each bar is the range one method gives per share. The gap in a bar is its middle value.
       </figcaption>
-      <div className="relative mt-5 pt-7">
+      <div className="relative isolate mt-5 pt-7">
         {/* Today's price: one line through every bar. */}
         <div aria-hidden="true" className="absolute inset-y-0 z-10 w-px bg-foreground" style={{ left: position(price) }}>
           <span className={`absolute top-0 whitespace-nowrap font-mono text-xs ${near ? "right-2" : "left-2"}`}>

@@ -19,6 +19,11 @@
   --up: #36b78a;
   --down: #d93c43;
   --down-text: #f26b72; /* the red, light enough to read as text */
+  /* The market map: darker, so white text is easy to read on top. */
+  --map-up: #12865f;
+  --map-down: #9c2433;
+  --map-dear: #a8481c;
+  --map-cheap: #566476;
   --font-display: "Cabinet Grotesk", var(--font-geist-sans), sans-serif;
 }
 
@@ -102,11 +107,41 @@ h1 {
   to { opacity: 0; transform: scale(2.4); }
 }
 
+/* The market map. A tile shows only as much text as fits inside it. */
+.tile {
+  container-type: size;
+}
+.tile > * {
+  display: none;
+}
+@container (min-width: 1.6rem) and (min-height: 0.8rem) {
+  .tile > .tile-ticker { display: block; font-size: 0.5625rem; }
+}
+@container (min-width: 2.6rem) and (min-height: 0.8rem) {
+  .tile > .tile-ticker { font-size: 0.6875rem; }
+}
+/* Tall and thin: the name runs downwards. */
+@container (max-width: 2.599rem) and (min-width: 0.5rem) and (min-height: 3.6rem) {
+  .tile > .tile-ticker { display: block; writing-mode: vertical-rl; font-size: 0.625rem; line-height: 1; }
+}
+@container (min-width: 2.6rem) and (min-height: 2.6rem) {
+  .tile > .tile-figure { display: block; }
+}
+@container (min-width: 9rem) and (min-height: 5rem) {
+  .tile > .tile-ticker { font-size: 1rem; line-height: 1.5rem; }
+  .tile > .tile-figure { font-size: 0.875rem; line-height: 1.25rem; }
+}
+
 /* A clear outline for people who move around with the keyboard. */
 /* Boxes you type in turn their border orange instead. */
 :focus-visible:not(input, select) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Tabs sit in a strip that cuts off anything outside it, so their outline goes inside. */
+[role="tab"]:focus-visible {
+  outline-offset: -2px;
 }
 
 /* Links such as "Peers" at the top of a company page glide down to their section. */

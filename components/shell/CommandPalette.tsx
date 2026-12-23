@@ -7,7 +7,7 @@ import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 import { PAGES } from "@/components/shell/pages";
 import { findCompany, suggest, type Listed } from "@/lib/find-company";
-import { researchLink } from "@/lib/links";
+import { companyLink, researchLink } from "@/lib/links";
 import { onOpenPalette } from "@/lib/palette";
 
 // The command palette: find a company, jump to a page, or type a question and press
@@ -95,7 +95,7 @@ export function CommandPalette({ companies }: { companies: Listed[] }) {
                     <Command.Item
                       key={company.ticker}
                       value={company.ticker}
-                      onSelect={() => go(researchLink(company.ticker, question || undefined))}
+                      onSelect={() => go(question ? researchLink(company.ticker, question) : companyLink(company.ticker))}
                       className={item}
                     >
                       <span className="truncate">{company.name}</span>

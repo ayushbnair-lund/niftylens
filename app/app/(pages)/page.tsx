@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AskBox } from "@/components/AskBox";
-import { ExampleQuestions } from "@/components/ExampleQuestions";
-import { getCompanyList } from "@/lib/companies";
+import { DitherRidges } from "@/components/DitherRidges";
+import { MarketMap } from "@/components/MarketMap";
+import { RecentRuns } from "@/components/RecentRuns";
+import { Skeleton } from "@/components/Skeleton";
+import { SuggestedQuestions } from "@/components/SuggestedQuestions";
+import { getCompanies, getCompanyList, getDataStatus, getHills } from "@/lib/companies";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -12,21 +16,47 @@ async function Ask() {
   return <AskBox companies={await getCompanyList()} />;
 }
 
+async function Hills() {
+  await connection();
+  return <DitherRidges hills={await getHills()} className="arrive absolute inset-0 size-full" />;
+}
+
+async function Market() {
+  await connection();
+  const [rows, { date }] = await Promise.all([getCompanies(), getDataStatus()]);
+  return <MarketMap rows={rows} day={date.replace(/ \d{4}$/, "")} />;
+}
+
 // The app's first page ("/app").
 export default function DashboardPage() {
   return (
     <>
-      <section className="mx-auto max-w-2xl pt-6 text-center sm:pt-14">
-        <h1 className="text-balance text-4xl sm:text-5xl">What do you want to know?</h1>
-        <div className="mt-8 min-h-28 text-left">
-          <Suspense fallback={<div className="h-[3.75rem] rounded-full bg-surface" />}>
-            <Ask />
+      <section className="relative -mx-4 -mt-8 px-4 pb-10 pt-14 sm:-mx-6 sm:-mt-10 sm:px-6 sm:pb-14 sm:pt-20">
+        {/* The hills fade out at the bottom, into the page. */}
+        <div className="absolute inset-0 overflow-hidden [mask-image:linear-gradient(#000_55%,transparent)]">
+          <Suspense>
+            <Hills />
           </Suspense>
         </div>
+        <div className="relative mx-auto max-w-2xl text-center">
+          <h1 className="text-balance text-4xl [text-shadow:0_0_12px_#08090a,0_0_28px_#08090a] sm:text-5xl">What do you want to know?</h1>
+          <div className="mt-8 min-h-28 text-left">
+            <Suspense fallback={<div className="h-[3.75rem] rounded-full bg-surface" />}>
+              <Ask />
+            </Suspense>
+          </div>
+        </div>
       </section>
-      <section className="mt-8">
-        <h2 className="mb-4 font-medium">Questions to start with</h2>
-        <ExampleQuestions />
+      <section id="examples" aria-label="Questions to start with">
+        <SuggestedQuestions />
+      </section>
+      <section className="mt-14">
+        <Suspense fallback={<Skeleton label="Loading the market map" bars={["h-12 w-56", "aspect-[36/94] sm:aspect-[124/60]"]} />}>
+          <Market />
+        </Suspense>
+      </section>
+      <section className="mt-14">
+        <RecentRuns />
       </section>
     </>
   );

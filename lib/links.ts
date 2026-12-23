@@ -2,5 +2,7 @@
 
 export const GITHUB = "https://github.com/ayushbnair-lund/niftylens";
 
+export const companyLink = (ticker: string) => `/app/company/${encodeURIComponent(ticker)}`;
+
 export const researchLink = (ticker: string, question?: string) =>
   `/app/research/${encodeURIComponent(ticker)}${question ? `?q=${encodeURIComponent(question)}` : ""}`;
