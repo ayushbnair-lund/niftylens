@@ -1,38 +1,111 @@
 @import "tailwindcss";
 
-/* The site is always dark: near-black background, one orange accent.
+/* The site is always dark: near-black background, one burnt-orange accent.
    Change a colour here and it changes everywhere. */
 :root {
   --background: #0a0a0a;
+  --surface: #131313; /* slightly lighter: boxes you type in, rows you point at */
   --foreground: #ededed;
   --muted: #8f8f8f;
   --line: #262626;
-  --accent: #ff7a1a;
-  --chart: #e8690b; /* the accent, slightly darker so bars aren't glaring */
+  --accent: #e0651f; /* only for things that are live, clickable or data */
 }
 
 /* Makes the colours above usable as Tailwind classes, e.g. "text-accent". */
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--line);
   --color-accent: var(--accent);
-  --color-chart: var(--chart);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-body {
+html {
   background: var(--background);
+}
+body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
+/* A faint grid, like chart paper, that fades out down the screen. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+/* The agent's timeline. A light sweeps over the step it is on now, and each new
+   step slides in. Both stop for people who ask their device for less motion. */
+.shimmer {
+  color: var(--foreground);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shimmer {
+    color: transparent;
+    background: linear-gradient(90deg, var(--muted) 35%, #ffffff 50%, var(--muted) 65%) 0 0 / 250% 100%;
+    background-clip: text;
+    animation: shimmer 1.8s linear infinite;
+  }
+  .arrive {
+    animation: arrive 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .live-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 1px solid var(--accent);
+    animation: ping 1.6s ease-out infinite;
+  }
+}
+@keyframes shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes ping {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.4); }
+}
+
+/* A clear outline for people who move around with the keyboard. */
+/* Boxes you type in turn their border orange instead. */
+:focus-visible:not(input, select) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Links such as "Peers" at the top of a company page glide down to their section. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+section[id] {
+  scroll-margin-top: 1.5rem;
+}
+
 /* "Download as PDF" prints the page. Paper is white, so the colours flip. */
 @media print {
+  body::before {
+    display: none;
+  }
   :root {
     --background: #ffffff;
+    --surface: #ffffff;
     --foreground: #111111;
     --muted: #555555;
     --line: #cccccc;

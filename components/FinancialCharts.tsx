@@ -23,8 +23,8 @@ const charts = (lender: boolean) => [
 
 export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender: boolean }) {
   return (
-    <section className="mt-12 break-inside-avoid">
-      <h2 className="font-mono text-sm text-accent">Last {years.length} years</h2>
+    <section id="financials" className="mt-12 break-inside-avoid">
+      <h2 className="text-lg font-semibold tracking-tight">Last {years.length} years</h2>
       <div className="mt-3 grid gap-4 sm:grid-cols-3 print:grid-cols-3">
         {charts(lender).map(({ key, title, label, full }) => {
           const missing = years.filter((year) => year[key] == null).map((year) => year.year);
@@ -38,7 +38,7 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                       dataKey="year"
                       tickLine={false}
                       axisLine={false}
-                      tick={{ fill: "var(--muted)", fontSize: 11 }}
+                      tick={{ fill: "var(--muted)", fontSize: 11, fontFamily: "var(--font-geist-mono)" }}
                     />
                     {/* Hidden: every bar has its value written on it. Leaves room
                         below zero for labels when a value is negative. */}
@@ -53,7 +53,7 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                       content={({ active, payload, label: year }) =>
                         active && payload?.[0]?.value != null ? (
                           <div className="border border-line bg-background px-3 py-2 text-xs">
-                            <div className="font-semibold">{full(Number(payload[0].value))}</div>
+                            <div className="font-mono font-semibold">{full(Number(payload[0].value))}</div>
                             <div className="text-muted">{year}</div>
                           </div>
                         ) : null
@@ -61,9 +61,9 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                     />
                     <Bar
                       dataKey={key}
-                      fill="var(--chart)"
+                      fill="var(--accent)"
                       radius={[4, 4, 0, 0]}
-                      maxBarSize={36}
+                      maxBarSize={24}
                       isAnimationActive={false}
                     >
                       <LabelList
@@ -71,6 +71,7 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                         position="top"
                         fill="var(--foreground)"
                         fontSize={11}
+                        fontFamily="var(--font-geist-mono)"
                         formatter={(value) => (value == null ? "" : label(Number(value)))}
                       />
                     </Bar>

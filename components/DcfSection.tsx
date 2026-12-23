@@ -1,20 +1,10 @@
+import { niceDate, percent, rupees } from "@/lib/format";
 import type { Dcf } from "@/lib/dcf";
 
 // The discounted cash flow, with every assumption shown and a grid of how the
 // answer changes. All figures were worked out by the pipeline.
 
-const rupees = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")}`;
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
-
 export function DcfSection({ dcf }: { dcf: Dcf }) {
-  if (dcf.value_mid == null) {
-    return (
-      <section className="mt-12">
-        <h2 className="font-mono text-sm text-accent">Discounted cash flow (DCF)</h2>
-        <p className="mt-3 text-sm text-muted">{dcf.method_note}</p>
-      </section>
-    );
-  }
   const assumptions = [
     ["Operating profit after tax", `${rupees(dcf.base_profit_cr)} crore`],
     ["Return on capital", percent(dcf.return_on_capital)],
@@ -24,8 +14,8 @@ export function DcfSection({ dcf }: { dcf: Dcf }) {
     ["Beta", dcf.beta.toFixed(2)],
   ];
   return (
-    <section className="mt-12 break-inside-avoid">
-      <h2 className="font-mono text-sm text-accent">Discounted cash flow (DCF)</h2>
+    <section id="dcf" className="mt-12 break-inside-avoid">
+      <h2 className="text-lg font-semibold tracking-tight">Discounted cash flow (DCF)</h2>
       <p className="mt-3">
         {rupees(dcf.value_low)} to {rupees(dcf.value_high)} per share, against a price of {rupees(dcf.price)}.{" "}
         <span className="text-muted">
@@ -39,13 +29,13 @@ export function DcfSection({ dcf }: { dcf: Dcf }) {
           {assumptions.map(([name, value]) => (
             <div key={name} className="flex justify-between gap-4 border-b border-line py-2">
               <dt className="text-muted">{name}</dt>
-              <dd className="tabular-nums">{value}</dd>
+              <dd className="font-mono text-[13px]">{value}</dd>
             </div>
           ))}
         </dl>
         <div className="overflow-x-auto">
-          <table className="w-full text-right tabular-nums">
-            <caption className="pb-2 text-left text-xs text-muted">
+          <table className="w-full text-right font-mono text-[13px]">
+            <caption className="pb-2 text-left font-sans text-xs text-muted">
               Value per share: discount rate (down) and growth after year 10 (across)
             </caption>
             <thead>
@@ -81,7 +71,7 @@ export function DcfSection({ dcf }: { dcf: Dcf }) {
         </div>
       </div>
       <p className="mt-3 text-xs text-muted">
-        {dcf.method_note} Small changes in these assumptions change the answer a lot. As of {dcf.day}.
+        {dcf.method_note} Small changes in these assumptions change the answer a lot. As of {niceDate(dcf.day)}.
       </p>
     </section>
   );

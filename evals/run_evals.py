@@ -101,6 +101,40 @@ def right_answer(db, ticker, item):
     return rounded(field, float(row[0]))
 
 
+LABELS = {
+    "pe": "P/E", "pb": "P/B", "roe": "ROE", "roa": "ROA", "ebitda_margin": "EBITDA margin", "net_margin": "Net margin",
+    "revenue_growth": "Revenue growth", "pat_growth": "Profit growth", "debt_to_equity": "Debt to equity",
+    "total_debt_cr": "Total debt", "fcf_cr": "Free cash flow", "revenue_cr": "Revenue", "net_income_cr": "Net income",
+    "price": "Price", "high_52w": "52-week high", "fair_value_low": "Fair value, low", "fair_value_mid": "Fair value, middle",
+    "fair_value_high": "Fair value, high", "growth_in_price": "Growth in price", "discount_rate": "Discount rate",
+}
+
+
+def indian(value):
+    """Puts commas the Indian way: 213642.0 becomes 2,13,642."""
+    whole, _, decimals = f"{value:.1f}".partition(".")
+    head, tail = whole[:-3], whole[-3:]
+    head = re.sub(r"(?<=\d)(?=(?:\d\d)+$)", ",", head)
+    return (f"{head},{tail}" if head else tail) + (f".{decimals}" if decimals != "0" else "")
+
+
+def in_words(item, value):
+    """The right answer for the Evals page: "ratios.roe.2026" and 37.1 become "ROE FY2026: 37.1%"."""
+    kind, field, *year = item.split(".")
+    if kind == "top_peer":
+        return f"Highest {LABELS[field]}: {value}"
+    if kind == "price_change":
+        return f"Price move over a year: {value}%"
+    name = ("Peer median " if kind == "peer_median" else "") + LABELS[field] + (f" FY{year[0]}" if year else "")
+    if field in PERCENT:
+        return f"{name}: {value}%"
+    if field.endswith("_cr"):
+        return f"{name}: ₹{indian(value)} crore"
+    if field in ("pe", "pb", "debt_to_equity"):
+        return f"{name}: {value}x"
+    return f"{name}: ₹{indian(value)}"
+
+
 # --- Checks on an answer. Each returns "" if fine, or what went wrong ------------
 
 NUMBER = r"-?₹?\d[\d,]*(?:\.\d+)?"
@@ -302,11 +336,15 @@ def main():
         question = questions[position]
         run = ask(args.site, key, question)
         checks = score(question, run, expected[question["id"]], notes[question["id"]])
+        correct = [in_words(i, v) for i, v in zip(question["expect"], expected[question["id"]])]
+        if question.get("rule"):
+            correct.append(question["rule"])
         failed = [f"{c['name']} ({c['detail']})" for c in checks if not c["passed"]]
         print(f"{'FAIL' if failed else 'pass'}  {question['id']:<15} {run['seconds']:>5}s"
               f"{'  backup model' if run['backup'] else ''}{'  rewritten' if run['rewritten'] else ''}  {'; '.join(failed)}", flush=True)
         return {
             **{k: question[k] for k in ("id", "category", "ticker", "question")},
+            "correct": correct,
             "passed": not failed,
             "checks": checks,
             **{k: run[k] for k in ("tools", "seconds", "backup", "rewritten", "answer")},

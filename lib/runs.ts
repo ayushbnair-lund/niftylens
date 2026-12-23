@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getDb } from "@/lib/db";
+import { simplify } from "@/lib/format";
 import type { SavedRun, Step } from "@/lib/types";
 
 // Reads and writes the agent_runs table: daily limits, reused answers, examples.
@@ -18,11 +19,6 @@ export function isEvalRun(request: Request) {
   const password = decodeURIComponent(new URL(process.env.DATABASE_URL ?? "").password);
   const expected = Buffer.from(createHmac("sha256", password).update("evals").digest("hex"));
   return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
-// "Is Titan expensive?" and "is titan  expensive" count as the same question.
-function simplify(question: string) {
-  return question.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 // An answer to the same question about the same company, from today (India time).
@@ -69,12 +65,14 @@ export async function finishRun(
     where id = ${id}`;
 }
 
-// The saved example note for a company, if it has one.
-export async function getExample(ticker: string) {
+// The saved example note for a company, if it has one. If a question is given, a
+// note that answers it comes first.
+export async function getExample(ticker: string, question = "") {
   const [run] = await getDb()`
     select question, steps, answer,
            (created_at at time zone 'Asia/Kolkata')::date::text as date
     from agent_runs where ticker = ${ticker} and is_example
-    order by created_at desc limit 1`;
+    order by trim(regexp_replace(lower(question), '[^a-z0-9]+', ' ', 'g')) = ${simplify(question)} desc,
+      created_at desc limit 1`;
   return run as SavedRun | undefined;
 }

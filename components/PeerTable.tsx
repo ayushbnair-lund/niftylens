@@ -1,3 +1,4 @@
+import { niceDate } from "@/lib/format";
 import type { comparePeers } from "@/lib/tools";
 
 // The peer comparison table. It shows exactly what the agent's compare_peers
@@ -36,8 +37,8 @@ export function PeerTable({ data }: { data: PeerData }) {
   ] as (Record<string, string> & { name: string; style: string })[];
 
   return (
-    <section className="mt-12 break-inside-avoid">
-      <h2 className="font-mono text-sm text-accent">Compared with peers</h2>
+    <section id="peers" className="mt-12 break-inside-avoid">
+      <h2 className="text-lg font-semibold tracking-tight">Compared with peers</h2>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-right text-sm tabular-nums text-muted print:text-[10px]">
           <thead>
@@ -59,7 +60,7 @@ export function PeerTable({ data }: { data: PeerData }) {
                   {row.name}
                 </th>
                 {columns.map(([key]) => (
-                  <td key={key} className="whitespace-nowrap py-2 pl-4">
+                  <td key={key} className="whitespace-nowrap py-2 pl-4 font-mono text-[13px] print:text-[9px]">
                     {row[key] === "not available" ? "n/a" : row[key]}
                   </td>
                 ))}
@@ -69,7 +70,7 @@ export function PeerTable({ data }: { data: PeerData }) {
         </table>
       </div>
       <p className="mt-2 text-xs text-muted">
-        Ratios are for the latest full year. Source: {data.source}, as of {data.as_of}.
+        Ratios are for the latest full year. Source: {data.source}, as of {niceDate(data.as_of)}.
       </p>
     </section>
   );

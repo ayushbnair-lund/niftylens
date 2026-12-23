@@ -4,12 +4,27 @@ import { getDb } from "@/lib/db";
 
 export type Company = { ticker: string; name: string; sector: string };
 
-// Every company a visitor can research (the extra peers are left out).
+// One row of the table on the home page. A figure is null when it isn't available.
+export type CompanyRow = Company & {
+  price: number | null;
+  market_cap_cr: number | null;
+  pe: number | null;
+  roe: number | null;
+  vs_fair_value: number | null; // 0.2 means the price is 20% above the middle fair value
+};
+
+// Every company a visitor can research (the extra peers are left out), with its
+// newest figures.
 export async function getCompanies() {
   const rows = await getDb()`
-    select ticker, name, sector from companies
-    where cardinality(peer_group) > 0 order by lower(name)`;
-  return rows as Company[];
+    select c.ticker, c.name, c.sector, s.price, s.market_cap_cr, s.pe, r.roe,
+           s.price / nullif(v.fair_value_mid, 0) - 1 as vs_fair_value
+    from companies c
+    left join lateral (select * from snapshots where ticker = c.ticker order by as_of desc limit 1) s on true
+    left join lateral (select * from valuation where ticker = c.ticker order by as_of desc limit 1) v on true
+    left join lateral (select * from ratios where ticker = c.ticker order by fiscal_year desc limit 1) r on true
+    where cardinality(c.peer_group) > 0 order by lower(c.name)`;
+  return rows as CompanyRow[];
 }
 
 export async function getCompany(ticker: string) {
@@ -36,19 +51,46 @@ export async function getChartYears(ticker: string) {
   return rows.reverse() as ChartYear[];
 }
 
-// The companies that have a saved example note, for the home page.
-export async function getExampleList() {
+// The newest price and valuation, for the top of the company page.
+export type Overview = {
+  day: string;
+  price: number;
+  market_cap_cr: number | null;
+  pe: number | null;
+  pb: number | null;
+  dividend_yield: number | null;
+  high_52w: number | null;
+  low_52w: number | null;
+  fair_value_low: number | null; // null when there are no fair peers: method_note says why
+  fair_value_mid: number | null;
+  fair_value_high: number | null;
+  method_note: string | null;
+};
+
+export async function getOverview(ticker: string) {
+  const [row] = await getDb()`
+    select s.as_of::text as day, s.price, s.market_cap_cr, s.pe, s.pb, s.dividend_yield, s.high_52w, s.low_52w,
+           v.fair_value_low, v.fair_value_mid, v.fair_value_high, v.method_note
+    from snapshots s left join valuation v using (ticker, as_of)
+    where ticker = ${ticker} order by s.as_of desc limit 1`;
+  return row as Overview | undefined;
+}
+
+// Daily closing prices for up to 5 years, oldest first.
+export type PricePoint = { day: string; close: number };
+
+export async function getPrices(ticker: string) {
   const rows = await getDb()`
-    select distinct on (ticker) ticker, c.name, question
-    from agent_runs join companies c using (ticker)
-    where is_example order by ticker, created_at desc`;
-  return rows as { ticker: string; name: string; question: string }[];
+    select date::text as day, round(close::numeric, 2)::float as close
+    from price_history where ticker = ${ticker} order by date`;
+  return rows as PricePoint[];
 }
 
 // How many companies can be researched, and the date of the newest prices.
 export async function getDataStatus() {
   const [row] = await getDb()`
     select (select count(*)::int from companies where cardinality(peer_group) > 0) as companies,
+           (select count(*)::int from documents) as documents,
            (select to_char(max(as_of), 'FMDD Month YYYY') from snapshots) as date`;
-  return { companies: row.companies as number, date: (row.date as string).replace(/\s+/g, " ") };
+  return { companies: row.companies as number, documents: row.documents as number, date: (row.date as string).replace(/\s+/g, " ") };
 }

@@ -1,8 +1,11 @@
 "use client"; // runs in the browser, because it updates live
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PrintButton } from "@/components/PrintButton";
-import { Note, Timeline } from "@/components/RunView";
+import { Note } from "@/components/Note";
+import { Timeline } from "@/components/Timeline";
+import { niceDate, simplify } from "@/lib/format";
+import { replay } from "@/lib/replay";
 import type { AgentEvent, SavedRun, Step } from "@/lib/types";
 
 // The question box, the live timeline of agent steps, and the finished note.
@@ -16,13 +19,68 @@ type Run = {
   notice?: string;
 };
 
-export function ResearchAgent({ ticker, example }: { ticker: string; example?: SavedRun }) {
-  const [question, setQuestion] = useState("");
+// Ideas to start with. Clicking one only fills the box, because asking uses up
+// one of the day's questions.
+const IDEAS = {
+  company: [
+    "Is it expensive vs peers?",
+    "How have margins changed, and what did management say about it?",
+    "What growth does today's price need?",
+  ],
+  lender: [
+    "Is it expensive vs other lenders?",
+    "How are its bad loans changing?",
+    "Why did net interest margin change?",
+  ],
+};
+
+export function ResearchAgent({
+  ticker,
+  kind,
+  asked,
+  example,
+}: {
+  ticker: string;
+  kind: "company" | "lender";
+  asked?: string; // a question from the web address: /research/TITAN.NS?q=...
+  example?: SavedRun;
+}) {
+  // A question in the web address is asked straight away, unless a saved example
+  // already answers it.
+  const answered = !asked || (example && simplify(example.question) === simplify(asked));
+  const [question, setQuestion] = useState(asked ?? "");
   const [run, setRun] = useState<Run | null>(
-    example ? { ...example, label: "Saved example" } : null,
+    example && answered ? { ...example, label: "Saved example" } : null,
   );
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
+
+  const started = useRef(false);
+  const left = useRef(false); // true once you leave the page, to stop a replay
+  useEffect(() => {
+    left.current = false;
+    if (!answered && !started.current) {
+      started.current = true;
+      ask(asked ?? "");
+    }
+    return () => {
+      left.current = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the page opens
+  }, []);
+
+  // Shows how a finished note was made, without using the AI.
+  async function watchAgain() {
+    if (!run || working) return;
+    const finished = run;
+    setWorking(true);
+    await replay(
+      finished,
+      (steps, answer) => setRun({ ...finished, steps, answer }),
+      () => left.current,
+    );
+    setWorking(false);
+  }
 
   // Applies one message from the agent to what's on screen.
   function apply(event: AgentEvent) {
@@ -70,13 +128,17 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
     });
   }
 
-  async function ask() {
-    const text = question.trim();
+  async function ask(typed: string) {
+    const text = typed.trim();
     if (!text || working) return;
+    // Keeps the question in the web address, so the page can be shared.
+    window.history.replaceState(null, "", `?q=${encodeURIComponent(text)}`);
     const before = run;
     setWorking(true);
     setError("");
     setRun({ question: text, steps: [], answer: "" });
+    // Brings the live timeline into view, once it's on the page.
+    requestAnimationFrame(() => document.getElementById("note")?.scrollIntoView());
 
     let finished = false;
     try {
@@ -118,13 +180,14 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
   return (
     <>
       <form
-        className="mt-8 print:hidden"
+        id="ask"
+        className="mt-10 scroll-mt-6 print:hidden"
         onSubmit={(event) => {
           event.preventDefault();
-          ask();
+          ask(question);
         }}
       >
-        <label htmlFor="question" className="font-mono text-sm text-accent">
+        <label htmlFor="question" className="text-lg font-semibold tracking-tight">
           Ask a question
         </label>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -135,17 +198,33 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
             maxLength={300}
             placeholder="For example: is it expensive vs peers?"
             autoComplete="off"
-            className="min-w-0 flex-1 border border-line bg-transparent px-4 py-3 placeholder:text-muted focus:border-accent focus:outline-none"
+            className="min-w-0 flex-1 border border-line bg-surface px-4 py-3 transition-colors placeholder:text-muted hover:border-muted focus:border-accent focus:outline-none"
           />
           <button
             type="submit"
             disabled={working || !question.trim()}
-            className="bg-accent px-6 py-3 font-semibold text-black disabled:cursor-not-allowed disabled:opacity-50"
+            className="bg-accent px-6 py-3 font-semibold text-black transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
           >
             {working ? "Working..." : "Ask"}
           </button>
         </div>
-        <p className="mt-2 text-xs text-muted">
+        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
+          {IDEAS[kind].map((idea) => (
+            <li key={idea}>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuestion(idea);
+                  document.getElementById("question")?.focus();
+                }}
+                className="border border-line px-3 py-1.5 text-left text-muted transition-colors hover:border-muted hover:text-foreground"
+              >
+                {idea}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted">
           3 new questions a day. Questions are saved and sent to Google&apos;s Gemini, so
           please don&apos;t include personal information.
         </p>
@@ -158,17 +237,32 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
       )}
 
       {run && (
-        <section className="mt-8">
-          <p className="text-lg font-semibold">{run.question}</p>
+        <section id="note" className="mt-10">
+          <p className="text-xl font-semibold tracking-tight">{run.question}</p>
           {run.label && (
             <p className="mt-1 text-sm text-muted">
               {run.label}
-              {run.date && `, written ${run.date}`}
+              {run.date && `, written ${niceDate(run.date)}`}
             </p>
           )}
           {run.notice && <p className="mt-1 text-sm text-muted">{run.notice}</p>}
 
-          <Timeline steps={run.steps} working={working} writing={run.answer !== ""} />
+          <Timeline
+            steps={run.steps}
+            working={working}
+            writing={run.answer !== ""}
+            action={
+              run.date && (
+                <button
+                  type="button"
+                  onClick={watchAgain}
+                  className="text-foreground underline underline-offset-4 transition-colors hover:text-accent"
+                >
+                  Replay
+                </button>
+              )
+            }
+          />
 
           {run.answer && <Note run={run} />}
 

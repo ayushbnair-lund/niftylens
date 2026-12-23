@@ -33,16 +33,20 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 ## Folder layout
 ```
 /app                    Next.js pages and API routes
-  /page.tsx             Home: stock search, example questions
-  /research/[ticker]    Research page: question box, live agent steps, final note, charts
+  /page.tsx             Home: search with suggestions, a replayed run, 6 example questions, stats
+  /companies            Every company in a table to search, filter and sort
+  /research/[ticker]    Research page: key figures, question box, live agent steps, final note, price chart,
+                        valuation ranges, yearly charts, peers, DCF, documents
   /methodology          How it works: architecture, formulas, data sources, limitations
-  /evals                Test results table, read from /data/eval_results.json
+  /evals                Score, then every question with the right answer and what the agent said, read from /data/eval_results.json
   /api/agent/route.ts   Agent endpoint (streaming)
   /account, /notes      Sign in, and the notes saved to your account
-  /api/companies        List of companies for search
   /api/export/[ticker]  Excel file for one company
   /api/auth             Sign-in actions. Only the five the site uses are open
 /lib
+  /companies.ts         Figures for the pages. /format.ts turns them into text
+  /examples.ts          The home page's example questions. Each needs a saved note (agent_runs.is_example)
+  /replay.ts            Plays back a saved run. Steps are real, only the pauses are made up
   /tools.ts             Tool definitions (zod schemas) that read from the DB
   /db.ts                DB client
   /prompt.ts            System prompt
@@ -62,7 +66,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
                         pipeline_runs. --show TITAN prints one company in full
   tests/                Pytest checks for compute.py, dcf.py, documents.py and the gap filling in fetch.py
 /evals
-  questions.json        32 questions, including ones the agent should refuse or can't answer
+  questions.json        32 questions ("expect" is looked up in the database, "rule" says the right answer in words), including ones the agent should refuse or can't answer
   run_evals.py          Asks the deployed site, scores the answers, writes /data/eval_results.json. Right answers are
                         looked up in the database, not typed in. Skips the daily limit with a code made from the
                         database password. --site tests another address, --only asks just some questions
@@ -148,10 +152,15 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - Answer only about companies in the database. Decline other requests politely.
 
 ## Frontend
-- Dark, clean, finance-terminal style, consistent with Ayush's portfolio (near-black background, one orange accent).
+- Dark, clean, finance-terminal style, consistent with Ayush's portfolio (near-black background with a faint grid, one burnt-orange accent).
 - Research page shows a live timeline of agent steps: tool name, inputs, a one-line result summary, and time taken. This transparency is the main thing recruiters should notice.
 - Final note rendered as markdown, with charts for revenue, EBITDA margin and ROE over 4 years, a peer comparison table, and the DCF with its assumptions and grid. Lenders get net interest income and margin instead of revenue and EBITDA margin.
 - "Download these figures as Excel": live formulas, with the pipeline's answers saved in them.
+- In a note, each "(Source: ...)" the agent wrote is shown as a small tag. Pointing at it or tapping it shows the source and date, with a link to the exact PDF page. The sources are also listed at the end, for printing. The agent still writes sources in full, and the checks read that text.
+- /research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it.
+- "Replay" on a finished note plays its steps again without using the AI.
+- Orange (#e0651f) is only for things that are live, clickable or data. Numbers and tickers are in monospace. Corners are square, except chart bars.
+- "What is it worth?" shows the 52-week range, peer fair value and DCF on one scale against today's price.
 - Notes asked for while signed in are saved to the account automatically.
 - "Download as PDF" via print styles.
 - A footer disclaimer on every page: "Educational project. Not investment advice."

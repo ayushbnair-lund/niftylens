@@ -3,8 +3,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PrintButton } from "@/components/PrintButton";
-import { Note, Timeline } from "@/components/RunView";
+import { Note } from "@/components/Note";
+import { Timeline } from "@/components/Timeline";
 import { getUser } from "@/lib/auth";
+import { niceDate } from "@/lib/format";
 import { getNote } from "@/lib/notes";
 
 export const metadata: Metadata = { title: "Saved note | NiftyLens" };
@@ -20,7 +22,7 @@ async function SavedNote({ id }: { id: string }) {
         <Link href={`/research/${encodeURIComponent(note.ticker)}`} className="underline hover:text-foreground">
           {note.name}
         </Link>
-        , written {note.date}
+        , written {niceDate(note.date)}
       </p>
       <h1 className="mt-1 text-2xl font-semibold">{note.question}</h1>
       <Timeline steps={note.steps} />

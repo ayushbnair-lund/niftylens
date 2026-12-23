@@ -97,3 +97,11 @@ def test_cited_pages_must_come_from_the_search():
     known = "Source: Earnings call, November 2026, page 5"
     assert e.check_documents("(Source: Earnings call, November 2026, page 5)", known) == ""
     assert "page 51" in e.check_documents("(Source: Earnings call, November 2026, page 51)", known)
+
+
+def test_right_answers_in_words():
+    assert e.in_words("ratios.roe.2026", 37.1) == "ROE FY2026: 37.1%"
+    assert e.in_words("financials.fcf_cr.2025", 87584.0) == "Free cash flow FY2025: ₹87,584 crore"
+    assert e.in_words("peer_median.pe", 58.7) == "Peer median P/E: 58.7x"
+    assert e.in_words("snapshots.price", 4803.5) == "Price: ₹4,803.5"
+    assert e.in_words("financials.total_debt_cr.2025", 213642.0) == "Total debt FY2025: ₹2,13,642 crore"
