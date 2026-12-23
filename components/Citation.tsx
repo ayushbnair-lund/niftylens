@@ -36,7 +36,7 @@ export function Citation({ source }: { source: Source }) {
         aria-label={`Source: ${source.text}`}
         onClick={show}
         onFocus={show}
-        className={`whitespace-nowrap border px-1 font-mono text-[10px] leading-4 transition-colors print:border-0 print:px-0 ${
+        className={`whitespace-nowrap rounded border px-1 font-mono text-[10px] leading-4 transition-colors print:border-0 print:px-0 ${
           open ? "border-accent text-foreground" : "border-line text-muted"
         }`}
       >
@@ -45,7 +45,7 @@ export function Citation({ source }: { source: Source }) {
       {open && (
         // The see-through strip at the top lets the mouse cross from tag to box.
         <span className="absolute top-full z-10 block pt-1.5 print:hidden" style={{ left: shift, width: WIDTH }}>
-          <span className="arrive block border border-line bg-background p-3 text-left text-xs leading-5 shadow-lg shadow-black/60">
+          <span className="arrive block rounded-lg border border-line-strong bg-surface p-3 text-left text-xs leading-5 shadow-lg shadow-black/60">
             <span className="block text-muted">Source</span>
             <span className="block text-foreground">{source.text}</span>
             {source.url && (

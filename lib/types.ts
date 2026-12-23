@@ -20,7 +20,7 @@ export type AgentEvent =
   // The safety check on the note. If rewrite is true, clear the note: a new one follows.
   | { type: "check"; step: Step; rewrite: boolean }
   | { type: "restart" } // switching to the backup model: clear and start again
-  | { type: "done"; date: string; reused: boolean; saved: boolean }
+  | { type: "done"; date: string; reused: boolean }
   | { type: "error"; message: string };
 
 // A finished run, as saved in the agent_runs table.

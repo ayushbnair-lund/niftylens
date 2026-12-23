@@ -79,7 +79,7 @@ export function PriceChart({ prices }: { prices: PricePoint[] }) {
               isAnimationActive={false}
               content={({ active, payload, label }) =>
                 active && payload?.[0]?.value != null ? (
-                  <div className="border border-line bg-background px-3 py-2 text-xs">
+                  <div className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs">
                     <div className="font-semibold tabular-nums">{rupees(Number(payload[0].value))}</div>
                     <div className="text-muted">{niceDate(String(label))}</div>
                   </div>
@@ -89,10 +89,10 @@ export function PriceChart({ prices }: { prices: PricePoint[] }) {
             <Line
               dataKey="close"
               type="linear"
-              stroke="var(--accent)"
+              stroke="var(--chart)"
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, fill: "var(--accent)", stroke: "var(--background)", strokeWidth: 2 }}
+              activeDot={{ r: 4, fill: "var(--chart)", stroke: "var(--background)", strokeWidth: 2 }}
               isAnimationActive={false}
             />
           </LineChart>

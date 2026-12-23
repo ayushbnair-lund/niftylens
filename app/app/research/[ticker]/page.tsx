@@ -6,6 +6,7 @@ import { ValueRanges } from "@/components/ValueRanges";
 import { FinancialCharts } from "@/components/FinancialCharts";
 import { DcfSection } from "@/components/DcfSection";
 import { PeerTable } from "@/components/PeerTable";
+import { Skeleton } from "@/components/Skeleton";
 import { SideNav } from "@/components/SideNav";
 import { ResearchAgent } from "@/components/ResearchAgent";
 import { getChartYears, getCompany, getOverview, getPrices } from "@/lib/companies";
@@ -16,18 +17,18 @@ import { getExample } from "@/lib/runs";
 import { comparePeers } from "@/lib/tools";
 
 // The browser tab title, e.g. "Titan Company | NiftyLens".
-export async function generateMetadata({ params }: PageProps<"/research/[ticker]">): Promise<Metadata> {
+export async function generateMetadata({ params }: PageProps<"/app/research/[ticker]">): Promise<Metadata> {
   const company = await getCompany(decodeURIComponent((await params).ticker).toUpperCase());
-  return { title: company ? `${company.name} | NiftyLens` : "NiftyLens" };
+  return { title: company?.name ?? "Not covered" };
 }
 
 // Research page. [ticker] in the folder name is a blank that the web address
-// fills in, so this one file serves /research/TITAN.NS and every other company.
-export default function ResearchPage({ params, searchParams }: PageProps<"/research/[ticker]">) {
+// fills in, so this one file serves /app/research/TITAN.NS and every other company.
+export default function ResearchPage({ params, searchParams }: PageProps<"/app/research/[ticker]">) {
   // The company is only known when someone visits, so Next.js needs something
   // to show while it reads the database.
   return (
-    <Suspense fallback={<p className="text-muted">Loading...</p>}>
+    <Suspense fallback={<Skeleton label="Loading the company" bars={["h-12 w-72", "h-20", "h-12", "h-72"]} />}>
       {Promise.all([params, searchParams]).then(([{ ticker }, { q }]) => (
         <Research
           key={`${ticker} ${q}`}
@@ -46,7 +47,7 @@ async function Research({ ticker, asked }: { ticker: string; asked: string }) {
       <>
         <h1 className="text-2xl font-semibold">That company isn&apos;t covered</h1>
         <p className="mt-3 text-muted">
-          <Link href="/" className="text-accent underline">
+          <Link href="/app/companies" className="text-accent underline">
             See the companies you can research
           </Link>
         </p>
@@ -93,7 +94,7 @@ async function Research({ ticker, asked }: { ticker: string; asked: string }) {
   ];
 
   return (
-    <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,1fr)_9rem] print:block">
+    <div className="gap-x-16 xl:grid xl:grid-cols-[minmax(0,1fr)_9rem] print:block">
       <div className="min-w-0">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div>
@@ -128,7 +129,7 @@ async function Research({ ticker, asked }: { ticker: string; asked: string }) {
 
         <nav
           aria-label="On this page"
-          className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted lg:hidden print:hidden"
+          className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted xl:hidden print:hidden"
         >
           {sections.map(([href, label]) => (
             <a key={href} href={href} className="transition-colors hover:text-foreground">
@@ -149,7 +150,7 @@ async function Research({ ticker, asked }: { ticker: string; asked: string }) {
         <p className="mt-8 print:hidden">
           <a
             href={`/api/export/${encodeURIComponent(ticker)}`}
-            className="inline-block border border-line px-4 py-2 text-sm transition-colors hover:border-accent"
+            className="inline-block rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-accent"
           >
             Download these figures as Excel
           </a>

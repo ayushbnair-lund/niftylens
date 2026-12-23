@@ -1,5 +1,7 @@
 # NiftyLens: AI Equity Research Agent for Indian Stocks
 
+`UI_SPEC.md` describes the interface and wins on anything about it. This file covers the data, the agent and the rules.
+
 ## What this is
 A deployed AI agent that researches NSE-listed companies. A user picks a stock and asks a question (for example "Is Titan expensive vs peers?" or "Why did Asian Paints' margins fall?"). The agent decides which tools to call, reads the results, calls more tools if needed, and writes a short research note in which every number is sourced and dated.
 
@@ -21,7 +23,7 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 Why it's split this way: Yahoo Finance often blocks requests from cloud servers, so data is fetched by the pipeline and stored, never fetched live while a user waits. That also keeps the agent fast and the data auditable.
 
 ## Stack
-- Accounts: Better Auth (`better-auth`), username and password only
+- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons)
 - Excel: `write-excel-file`
 - Frontend and API: Next.js (App Router, TypeScript), Tailwind CSS, deployed on Vercel
 - Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-3.5-flash-lite` with `gemini-4-hydrogen` as backup (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
@@ -33,17 +35,23 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 ## Folder layout
 ```
 /app                    Next.js pages and API routes
-  /page.tsx             Home: search with suggestions, a replayed run, 6 example questions, stats
-  /companies            Every company in a table to search, filter and sort
-  /research/[ticker]    Research page: key figures, question box, live agent steps, final note, price chart,
-                        valuation ranges, yearly charts, peers, DCF, documents
-  /methodology          How it works: architecture, formulas, data sources, limitations
-  /evals                Score, then every question with the right answer and what the agent said, read from /data/eval_results.json
+  /page.tsx             The front page. Stage 5 of UI_SPEC.md replaces it with the full landing page
+  /app/layout.tsx       The frame around the app: sidebar, top bar, phone tabs, command palette, disclaimer
+  /app/page.tsx         Dashboard: question box and example questions
+  /app/research         New research: only the question box
+  /app/research/[ticker] Key figures, question box, live agent steps, final note, price chart, valuation ranges,
+                        yearly charts, peers, DCF, documents
+  /app/companies        Every company in a table to search, filter and sort
+  /app/evals            Score, then every question with the right answer and what the agent said, read from
+                        /data/eval_results.json
+  /app/methodology      How it works: architecture, formulas, data sources, limitations
+  /app/compare, history Not built yet
   /api/agent/route.ts   Agent endpoint (streaming)
-  /account, /notes      Sign in, and the notes saved to your account
   /api/export/[ticker]  Excel file for one company
-  /api/auth             Sign-in actions. Only the five the site uses are open
+/components/shell       The app's frame. pages.ts lists every page once, for the sidebar, tabs and palette
 /lib
+  /find-company.ts      Works out which company a typed question is about. /market.ts knows when NSE is open: add
+                        its new holiday list each December. /palette.ts opens the command palette
   /companies.ts         Figures for the pages. /format.ts turns them into text
   /examples.ts          The home page's example questions. Each needs a saved note (agent_runs.is_example)
   /replay.ts            Plays back a saved run. Steps are real, only the pauses are made up
@@ -54,7 +62,6 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   /check.ts             Safety check: every number and cited page in a note must be in the tool results. Tests: npm test
   /documents.ts         Searches the earnings calls and annual reports
   /excel.ts             Builds the Excel file
-  /auth.ts              Accounts. /notes.ts saves notes to them
 /pipeline               Python
   universe.py           Ticker list, sectors, hand-made peer groups, hand-written cautions
   fetch.py              Pulls data from yfinance
@@ -97,8 +104,6 @@ Company documents: links come from each company's public Screener page, read slo
 - `price_history`: ticker, date, close. Daily closes for 5 years, for researchable companies only, fully refreshed each run. Adjusted for splits and bonus issues, but not for dividends or demergers
 - `dcf`: ticker, as_of, every input, value_low/mid/high, growth_in_price (the growth today's price needs), years (jsonb, the forecast), grid (jsonb), method_note
 - `documents`: id, ticker, kind ('concall' or 'annual_report'), title, doc_date, url, pages. `document_pieces`: document_id, page, text (about a third of a page each). The last 4 calls and the latest annual report, up to its auditor's report. Pages that are mostly tables are left out
-- `users`, `sessions`, `accounts`, `verifications`: columns decided by Better Auth. The email is a made-up one, and address and browser are left empty. `sign_in_attempts`: scrambled visitor, tries, resets_at
-- `saved_notes`: user_id, run_id, created_at
 - `agent_runs`: id, ticker, question, steps (jsonb), answer, tokens_in, tokens_out, latency_ms, ip_hash (scrambled, never the real address), is_example (the saved example notes), created_at
 - `pipeline_runs`: id, started_at, finished_at, status, tickers_ok, tickers_failed, notes
 
@@ -152,23 +157,22 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - Answer only about companies in the database. Decline other requests politely.
 
 ## Frontend
-- Dark, clean, finance-terminal style, consistent with Ayush's portfolio (near-black background with a faint grid, one burnt-orange accent).
+- Matches Ayush's portfolio (ayush-nair-portfolio.vercel.app): near-black #08090A, one orange #FF6B35, Cabinet Grotesk headlines, Geist text, Geist Mono for numbers. Colours are at the top of `app/globals.css`.
 - Research page shows a live timeline of agent steps: tool name, inputs, a one-line result summary, and time taken. This transparency is the main thing recruiters should notice.
 - Final note rendered as markdown, with charts for revenue, EBITDA margin and ROE over 4 years, a peer comparison table, and the DCF with its assumptions and grid. Lenders get net interest income and margin instead of revenue and EBITDA margin.
 - "Download these figures as Excel": live formulas, with the pipeline's answers saved in them.
 - In a note, each "(Source: ...)" the agent wrote is shown as a small tag. Pointing at it or tapping it shows the source and date, with a link to the exact PDF page. The sources are also listed at the end, for printing. The agent still writes sources in full, and the checks read that text.
-- /research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it.
+- /app/research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it.
 - "Replay" on a finished note plays its steps again without using the AI.
-- Orange (#e0651f) is only for things that are live, clickable or data. Numbers and tickers are in monospace. Corners are square, except chart bars.
+- Orange is only for things that are live, clickable or data. Chart shapes use a slightly darker orange (#EC6A2C). Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
 - "What is it worth?" shows the 52-week range, peer fair value and DCF on one scale against today's price.
-- Notes asked for while signed in are saved to the account automatically.
 - "Download as PDF" via print styles.
 - A footer disclaimer on every page: "Educational project. Not investment advice."
 
 ## Safety and cost
 - `GOOGLE_GENERATIVE_AI_API_KEY` and `DATABASE_URL` are environment variables only. Never commit secrets. `.env*` is in `.gitignore`.
 - Max 8 agent steps and a max output length per run.
-- 3 new questions per IP per day. Show a friendly message when the limit is hit. Failed runs don't count. Being signed in doesn't change the limit.
+- 3 new questions per IP per day. Show a friendly message when the limit is hit. Failed runs don't count.
 - Visitors in the EEA, UK and Switzerland see only the saved example notes, because Google's free-tier terms don't allow serving them. Vercel's country header tells us.
 
 ## Definition of done (v1)
@@ -180,7 +184,7 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - [x] README with architecture diagram, screenshots, setup steps and limitations
 
 ## Added in v2
-Company documents, DCF, Excel export, accounts, banks and NBFCs.
+Company documents, DCF, Excel export, banks and NBFCs. (Accounts were added too, then removed: anyone can use the agent without signing in.)
 
 ## Still not included
-Insurers, password reset (we hold no email address), live prices, news.
+Insurers, live prices, news.

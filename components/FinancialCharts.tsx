@@ -61,7 +61,7 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                     />
                     <Bar
                       dataKey={key}
-                      fill="var(--accent)"
+                      fill="var(--chart)"
                       radius={[4, 4, 0, 0]}
                       maxBarSize={24}
                       isAnimationActive={false}

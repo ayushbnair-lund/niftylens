@@ -54,7 +54,7 @@ export function ValueRanges({ overview, dcf }: { overview: Overview; dcf?: Dcf }
               <dd className="text-sm">
                 <div className="relative h-7 bg-surface" aria-hidden="true">
                   <div
-                    className="absolute inset-y-1.5 min-w-1 rounded-sm bg-accent"
+                    className="absolute inset-y-1.5 min-w-1 rounded-sm bg-chart"
                     style={{ left: position(low), width: `calc(${position(high)} - ${position(low)})` }}
                   />
                   {mid != null && (

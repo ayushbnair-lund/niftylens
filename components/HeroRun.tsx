@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Timeline } from "@/components/Timeline";
-import { researchLink } from "@/lib/examples";
+import { researchLink } from "@/lib/links";
 import { replay } from "@/lib/replay";
 import type { SavedRun, Step } from "@/lib/types";
 

@@ -7,14 +7,16 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/check.test.mjs"
+    "test": "node --test lib/*.test.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.148",
     "@neondatabase/serverless": "^1.2.2",
     "ai": "^7.1.17",
-    "better-auth": "^1.7.31",
+    "cmdk": "^1.1.1",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
+    "radix-ui": "^1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "^19.3.1",

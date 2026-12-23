@@ -34,7 +34,7 @@ export function Timeline({
   const waiting = steps.some((step) => step.summary === undefined);
   const lookups = steps.filter((step) => step.tool !== "check_numbers").length;
   return (
-    <section aria-label="Agent steps" className="mt-5 border border-line bg-surface print:hidden">
+    <section aria-label="Agent steps" className="mt-5 overflow-hidden rounded-xl border border-line bg-raise print:hidden">
       <header className="flex min-h-11 items-center justify-between gap-4 border-b border-line px-4 font-mono text-xs text-muted">
         <p aria-live="polite">
           {working ? <span className="shimmer">Agent working</span> : "Agent steps"}

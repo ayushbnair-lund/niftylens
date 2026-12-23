@@ -3,10 +3,10 @@ import { Note } from "@/components/Note";
 import evalResults from "@/data/eval_results.json";
 import { niceDate } from "@/lib/format";
 
-// Test results page ("/evals"). evals/run_evals.py writes the JSON file that
+// Test results page ("/app/evals"). evals/run_evals.py writes the JSON file that
 // this page reads. Failures are shown as openly as passes.
 
-export const metadata: Metadata = { title: "Evals | NiftyLens" };
+export const metadata: Metadata = { title: "Evals" };
 
 type Result = {
   id: string;
@@ -38,7 +38,7 @@ function opening(answer: string) {
 function PassFail({ passed }: { passed: boolean }) {
   return (
     <span
-      className={`inline-block border px-2 py-0.5 font-mono text-xs ${
+      className={`inline-block rounded-full border px-2.5 py-0.5 font-mono text-xs ${
         passed ? "border-line text-muted" : "border-accent bg-accent font-semibold text-black"
       }`}
     >

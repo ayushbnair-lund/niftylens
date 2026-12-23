@@ -1,9 +1,7 @@
 import { isStepCount, streamText, type LanguageModel } from "ai";
-import { getUser } from "@/lib/auth";
 import { unmatchedCitations, unmatchedNumbers } from "@/lib/check";
 import { getDb } from "@/lib/db";
 import { backupModel, model } from "@/lib/model";
-import { saveNote } from "@/lib/notes";
 import { systemPrompt } from "@/lib/prompt";
 import { RUNS_PER_DAY, cancelRun, findTodaysAnswer, finishRun, hashIp, isEvalRun, startRun } from "@/lib/runs";
 import { summarize } from "@/lib/summary";
@@ -190,13 +188,6 @@ export async function POST(request: Request) {
     }
   }
 
-  // Signed-in visitors get every finished note saved to their account.
-  const user = isEval ? null : await getUser().catch(() => null);
-  const save = (id: string) =>
-    user
-      ? saveNote(user.id, id).then(() => true).catch(() => false)
-      : Promise.resolve(false);
-
   // Giving the agent the basics now saves it a lookup.
   const prompt = [
     `Company: ${company.name} (${ticker})${company.kind === "lender" ? ", a bank or NBFC" : ""}`,
@@ -218,7 +209,7 @@ export async function POST(request: Request) {
       if (saved) {
         for (const step of saved.steps) send({ type: "step", step });
         send({ type: "text", text: saved.answer });
-        send({ type: "done", date: saved.date, reused: true, saved: await save(saved.id) });
+        send({ type: "done", date: saved.date, reused: true });
       } else {
         const started = Date.now();
         try {
@@ -229,7 +220,7 @@ export async function POST(request: Request) {
           });
           if (runId) await finishRun(runId, { ...run, ms: Date.now() - started });
           const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-          send({ type: "done", date: today, reused: false, saved: runId ? await save(runId) : false });
+          send({ type: "done", date: today, reused: false });
         } catch (error) {
           console.error("Agent failed:", error instanceof Error ? error.message : error);
           if (runId) await cancelRun(runId).catch(() => {});

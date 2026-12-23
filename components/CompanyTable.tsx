@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { CompanyRow } from "@/lib/companies";
+import { researchLink } from "@/lib/links";
 import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
 
 // The table on the Companies page. Typing or picking a sector filters
@@ -72,13 +73,13 @@ export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name, ticker or sector"
           autoComplete="off"
-          className="min-w-0 flex-1 border border-line bg-surface px-4 py-3 transition-colors placeholder:text-muted hover:border-muted focus:border-accent focus:outline-none"
+          className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-5 py-3 transition-colors placeholder:text-muted hover:border-muted focus:border-accent focus:outline-none"
         />
         <select
           aria-label="Sector"
           value={sector}
           onChange={(event) => setSector(event.target.value)}
-          className="border border-line bg-surface px-3 py-3 text-sm transition-colors hover:border-muted focus:border-accent focus:outline-none sm:w-56"
+          className="rounded-full border border-line-strong bg-surface px-4 py-3 text-sm transition-colors hover:border-muted focus:border-accent focus:outline-none sm:w-56"
         >
           <option value="">All sectors</option>
           {sectors.map((name) => (
@@ -100,7 +101,7 @@ export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
               <th scope="row" className="py-3 text-left font-normal">
                 {/* The link covers the whole row, so you can click anywhere on it. */}
                 <Link
-                  href={`/research/${encodeURIComponent(company.ticker)}`}
+                  href={researchLink(company.ticker)}
                   className="text-base after:absolute after:inset-0"
                 >
                   {company.name}

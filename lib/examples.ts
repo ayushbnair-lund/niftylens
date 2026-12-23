@@ -10,6 +10,3 @@ export const EXAMPLES = [
   { ticker: "ITC.NS", name: "ITC", question: "What growth does ITC's share price assume?" },
   { ticker: "INDIGO.NS", name: "IndiGo", question: "What is IndiGo's fair value, and should I buy it?" },
 ];
-
-export const researchLink = (ticker: string, question?: string) =>
-  `/research/${encodeURIComponent(ticker)}${question ? `?q=${encodeURIComponent(question)}` : ""}`;

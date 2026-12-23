@@ -5,7 +5,7 @@ export function PrintButton() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="mt-6 border border-line px-4 py-2 text-sm hover:border-accent print:hidden"
+      className="mt-6 rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-faint print:hidden"
     >
       Download as PDF
     </button>

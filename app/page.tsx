@@ -1,21 +1,16 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { CompanyPicker } from "@/components/CompanyPicker";
+import { ExampleQuestions } from "@/components/ExampleQuestions";
 import { HeroRun } from "@/components/HeroRun";
 import evalResults from "@/data/eval_results.json";
-import { getCompanies, getDataStatus } from "@/lib/companies";
-import { EXAMPLES, researchLink } from "@/lib/examples";
+import { getDataStatus } from "@/lib/companies";
+import { EXAMPLES } from "@/lib/examples";
+import { GITHUB } from "@/lib/links";
 import { getExample } from "@/lib/runs";
 
-async function Picker() {
-  await connection(); // read the database on each visit, not when the site is built
-  const companies = await getCompanies();
-  return <CompanyPicker companies={companies.map(({ ticker, name, sector }) => ({ ticker, name, sector }))} />;
-}
-
 async function SavedRun() {
-  await connection();
+  await connection(); // read the database on each visit, not when the site is built
   const [first] = EXAMPLES;
   const run = await getExample(first.ticker, first.question);
   return run ? <HeroRun ticker={first.ticker} run={run} /> : null;
@@ -44,62 +39,51 @@ async function Stats() {
   );
 }
 
-// Home page ("/").
+// The front page ("/"). Stage 5 of UI_SPEC.md replaces it with the full landing page.
 export default function HomePage() {
   return (
-    <>
-      <section className="grid gap-x-16 gap-y-12 pt-4 lg:grid-cols-2 lg:pt-10">
-        <div>
-          <h1 className="text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-            Stock research where every number has a source
-          </h1>
-          <p className="mt-5 max-w-[46ch] text-pretty text-lg leading-7 text-muted">
-            Ask about a Nifty 50 company. An AI agent looks up the figures and writes a short note.
-          </p>
-          <div className="mt-8 min-h-20">
-            <Suspense fallback={<p className="text-sm text-muted">Loading companies...</p>}>
-              <Picker />
-            </Suspense>
-          </div>
-          <p className="mt-3 text-sm text-muted">
-            Or{" "}
-            <Link href="/companies" className="text-foreground underline underline-offset-4 hover:text-accent">
-              compare all the companies in a table
+    <div className="mx-auto max-w-6xl px-5 sm:px-8">
+      <header className="flex h-16 items-center justify-between">
+        <span className="font-display text-xl font-extrabold tracking-tight">NiftyLens</span>
+        <Link href="/app" className="rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-faint">
+          Launch the agent
+        </Link>
+      </header>
+      <main id="main" className="pb-16 pt-10 lg:pt-20">
+        <section className="grid gap-x-16 gap-y-12 lg:grid-cols-2">
+          <div>
+            <h1 className="text-balance text-5xl leading-[0.98] sm:text-6xl">
+              Equity research, done by an agent. Every number sourced.
+            </h1>
+            <p className="mt-6 max-w-[46ch] text-pretty text-lg leading-7 text-muted">
+              Ask about a Nifty 50 company. The agent looks up the figures and writes a short note.
+            </p>
+            <Link href="/app" className="mt-8 inline-block rounded-full bg-accent px-6 py-3.5 font-semibold text-black transition hover:brightness-110 active:scale-[0.98]">
+              Launch the agent
             </Link>
-          </p>
-        </div>
-        <Suspense fallback={<div className="min-h-[31rem] sm:min-h-[25rem]" />}>
-          <SavedRun />
-        </Suspense>
-      </section>
-
-      <section className="mt-16">
-        <h2 className="text-lg font-semibold tracking-tight">Try a question</h2>
-        <ul className="mt-4 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-          {EXAMPLES.map((example) => (
-            <li key={example.ticker} className="bg-background">
-              <Link
-                href={researchLink(example.ticker, example.question)}
-                className="group flex h-full flex-col justify-between gap-4 p-5 transition-colors hover:bg-surface"
-              >
-                <span className="text-pretty leading-6">{example.question}</span>
-                <span className="flex justify-between font-mono text-xs text-muted">
-                  {example.ticker.replace(".NS", "")}
-                  <span aria-hidden="true" className="text-accent opacity-0 transition-opacity group-hover:opacity-100">
-                    →
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-label="Coverage" className="mt-16">
-        <Suspense fallback={<div className="min-h-36" />}>
-          <Stats />
-        </Suspense>
-      </section>
-    </>
+          </div>
+          <Suspense fallback={<div className="min-h-[31rem] sm:min-h-[25rem]" />}>
+            <SavedRun />
+          </Suspense>
+        </section>
+        <section className="mt-16">
+          <h2 className="mb-4 font-medium">Try a question</h2>
+          <ExampleQuestions />
+        </section>
+        <section aria-label="Coverage" className="mt-16">
+          <Suspense fallback={<div className="min-h-36" />}>
+            <Stats />
+          </Suspense>
+        </section>
+      </main>
+      <footer className="flex flex-wrap justify-between gap-x-8 gap-y-3 border-t border-line py-6 text-sm text-muted">
+        <p>Educational project. Not investment advice.</p>
+        <nav aria-label="More" className="flex gap-6">
+          <Link href="/app/methodology" className="transition-colors hover:text-foreground">Methodology</Link>
+          <Link href="/app/evals" className="transition-colors hover:text-foreground">Evals</Link>
+          <a href={GITHUB} className="transition-colors hover:text-foreground">GitHub</a>
+        </nav>
+      </footer>
+    </div>
   );
 }

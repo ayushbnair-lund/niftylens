@@ -21,7 +21,6 @@ AI models are good at explaining numbers and bad at remembering or calculating t
 - **Company documents:** searches the last four earnings calls and the latest annual report.
 - **Two valuations:** a range based on peers, and a DCF with every assumption shown.
 - **Excel download** with live formulas, so you can change the assumptions yourself.
-- **Accounts** that keep your notes, with no email address needed.
 
 ## How it works
 
@@ -51,7 +50,6 @@ Yahoo Finance often blocks or limits cloud servers, so data is downloaded once a
 | Website | Next.js, TypeScript, Tailwind CSS, Recharts, hosted on Vercel |
 | Agent | Vercel AI SDK with Google Gemini, plus a backup model |
 | Database | Neon Postgres |
-| Accounts | Better Auth, with a username and password only |
 | Data pipeline | Python, pandas, yfinance and pypdf, run by GitHub Actions |
 
 The [Methodology page](https://niftylens-lilac.vercel.app/methodology) explains every formula.

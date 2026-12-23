@@ -6,10 +6,10 @@ import evalResults from "@/data/eval_results.json";
 import { SideNav } from "@/components/SideNav";
 import { getDataStatus } from "@/lib/companies";
 
-// "How it works" page ("/methodology"). The formulas here describe
+// "How it works" page ("/app/methodology"). The formulas here describe
 // pipeline/compute.py and pipeline/dcf.py. If you change one, change the other.
 
-export const metadata: Metadata = { title: "Methodology | NiftyLens" };
+export const metadata: Metadata = { title: "Methodology" };
 
 // The two halves of the diagram. They only meet at the database.
 const UPDATE_STEPS = [
@@ -102,7 +102,7 @@ const SECTIONS = [
   "Discounted cash flow (DCF)",
   "Company documents",
   "Accuracy",
-  "Accounts and privacy",
+  "Privacy",
   "Limitations",
 ];
 
@@ -137,7 +137,7 @@ function Flow({ title, steps }: { title: string; steps: string[][] }) {
               </span>
             )}
             <div
-              className={`border bg-background px-4 py-3 sm:flex-1 ${MEETING_POINT.has(name) ? "border-accent" : "border-line"}`}
+              className={`rounded-lg border bg-background px-4 py-3 sm:flex-1 ${MEETING_POINT.has(name) ? "border-accent" : "border-line"}`}
             >
               <p className="font-semibold">{name}</p>
               <p className="text-sm leading-5 text-muted">{detail}</p>
@@ -190,7 +190,7 @@ export default function MethodologyPage() {
   const passed = evalResults.results.filter((result) => result.passed).length;
 
   return (
-    <div className="gap-x-16 lg:grid lg:grid-cols-[minmax(0,1fr)_12rem]">
+    <div className="gap-x-16 xl:grid xl:grid-cols-[minmax(0,1fr)_12rem]">
       <div className="min-w-0">
         <h1 className="text-4xl font-semibold tracking-tight">Methodology</h1>
         <p className="mb-12 mt-3 max-w-[65ch] text-muted">
@@ -199,7 +199,7 @@ export default function MethodologyPage() {
         </p>
 
         <Section title="How it works">
-          <div className="divide-y divide-line border border-line bg-surface">
+          <div className="divide-y divide-line rounded-xl border border-line bg-raise">
             <Flow title="Every weekday evening" steps={UPDATE_STEPS} />
             <Flow title="When you ask a question" steps={QUESTION_STEPS} />
           </div>
@@ -351,7 +351,7 @@ export default function MethodologyPage() {
           <p>
             The agent&apos;s answers are tested separately. It passed {passed} of {evalResults.results.length}{" "}
             test questions in the latest run.{" "}
-            <Link href="/evals" className="text-accent underline underline-offset-4">
+            <Link href="/app/evals" className="text-accent underline underline-offset-4">
               See every question and answer
             </Link>
             . The same questions were used to improve the agent, so expect it to do a little worse on new
@@ -359,12 +359,12 @@ export default function MethodologyPage() {
           </p>
         </Section>
 
-        <Section title="Accounts and privacy">
+        <Section title="Privacy">
           <p>
-            An account is optional and keeps your notes. It needs only a username and a password, which is
-            stored scrambled. There is no email address, so a forgotten password can&apos;t be reset. Your IP
-            address and browser are not stored with it. Deleting the account removes it and its list of notes
-            straight away. The questions themselves stay, with no name attached.
+            There is no sign-in. The questions people ask are saved with their answers, so the same question
+            can be answered again for free. To count questions per day, the site keeps a scrambled code made
+            from your IP address, never the address itself. Questions are sent to Google&apos;s Gemini, so
+            please don&apos;t include personal information.
           </p>
         </Section>
 

@@ -27,6 +27,14 @@ export async function getCompanies() {
   return rows as CompanyRow[];
 }
 
+// Only the names, for the search boxes.
+export async function getCompanyList() {
+  const rows = await getDb()`
+    select ticker, name, sector from companies
+    where cardinality(peer_group) > 0 order by lower(name)`;
+  return rows as Company[];
+}
+
 export async function getCompany(ticker: string) {
   const [row] = await getDb()`
     select ticker, name, sector, kind, notes from companies

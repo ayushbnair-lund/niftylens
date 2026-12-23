@@ -13,7 +13,7 @@ from psycopg.types.json import Jsonb
 
 ENV_FILE = Path(__file__).parent.parent / ".env.local"
 
-# The tables from CLAUDE.md. The website fills agent_runs and the account tables.
+# The tables from CLAUDE.md. The website fills agent_runs.
 CREATE_TABLES = """
 create table if not exists companies (
     ticker text primary key,
@@ -168,47 +168,6 @@ create table if not exists agent_runs (
     created_at timestamptz not null default now()
 );
 create index if not exists agent_runs_by_visitor on agent_runs (ip_hash, created_at);
-
--- Accounts. The Better Auth library decides these columns. We store no real email,
--- address or browser details, and passwords are scrambled (see lib/auth.ts).
-create table if not exists users (
-    "id" text primary key, "name" text not null, "email" text not null unique,
-    "emailVerified" boolean not null, "image" text,
-    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null default now(),
-    "username" text unique, "displayUsername" text
-);
-create table if not exists sessions (
-    "id" text primary key, "expiresAt" timestamptz not null, "token" text not null unique,
-    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null,
-    "ipAddress" text, "userAgent" text,
-    "userId" text not null references users on delete cascade
-);
-create index if not exists sessions_user on sessions ("userId");
-create table if not exists accounts (
-    "id" text primary key, "accountId" text not null, "providerId" text not null,
-    "userId" text not null references users on delete cascade,
-    "accessToken" text, "refreshToken" text, "idToken" text,
-    "accessTokenExpiresAt" timestamptz, "refreshTokenExpiresAt" timestamptz,
-    "scope" text, "password" text,
-    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null
-);
-create index if not exists accounts_user on accounts ("userId");
-create table if not exists verifications (
-    "id" text primary key, "identifier" text not null, "value" text not null,
-    "expiresAt" timestamptz not null,
-    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null default now()
-);
-create table if not exists sign_in_attempts (
-    visitor text primary key,           -- scrambled, never the real address
-    tries int not null,
-    resets_at timestamptz not null
-);
-create table if not exists saved_notes (
-    user_id text references users on delete cascade,
-    run_id bigint references agent_runs on delete cascade,
-    created_at timestamptz not null default now(),
-    primary key (user_id, run_id)
-);
 """
 
 # Which columns identify a row. The same key means "update", not "add".
@@ -224,13 +183,6 @@ KEYS = {
 
 
 JSON_COLUMNS = {"years", "grid"}  # the DCF forecast and grid
-
-
-# Sign-ins and attempt counts that have run out. Nothing needs them any more.
-CLEAN_UP = """
-delete from sign_in_attempts where resets_at < now();
-delete from sessions where "expiresAt" < now();
-"""
 
 
 def read_env_file(path, name):
@@ -277,7 +229,6 @@ def save(tables, run):
     with psycopg.connect(database_url(), prepare_threshold=None) as connection:
         with connection.cursor() as cursor:
             cursor.execute(CREATE_TABLES)
-            cursor.execute(CLEAN_UP)
             for table in KEYS:  # companies first: the others refer to it
                 upsert(cursor, table, tables[table])
             cursor.execute(

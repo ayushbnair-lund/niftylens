@@ -1,48 +1,55 @@
 @import "tailwindcss";
 
-/* The site is always dark: near-black background, one burnt-orange accent.
-   Change a colour here and it changes everywhere. */
+/* The site is always dark. The colours, corners and headline font are the same as
+   on ayush-nair-portfolio.vercel.app. Change one here and it changes everywhere. */
 :root {
-  --background: #0a0a0a;
-  --surface: #131313; /* slightly lighter: boxes you type in, rows you point at */
-  --foreground: #ededed;
-  --muted: #8f8f8f;
-  --line: #262626;
-  --accent: #e0651f; /* only for things that are live, clickable or data */
+  --background: #08090a;
+  --raise: #0e1012; /* the sidebar and panels */
+  --surface: #131518; /* boxes you type in, rows you point at */
+  --surface-2: #1c2025; /* the row or tab you picked */
+  --foreground: #eef0f2;
+  --muted: #a4a9b2;
+  --faint: #7f858f; /* the quietest text that is still easy to read */
+  --line: #202327;
+  --line-strong: #34383e;
+  --accent: #ff6b35; /* only for things that are live, clickable or data */
+  --chart: #ec6a2c; /* the accent, a touch darker, so chart shapes don't glare */
+  --font-display: "Cabinet Grotesk", var(--font-geist-sans), sans-serif;
 }
 
 /* Makes the colours above usable as Tailwind classes, e.g. "text-accent". */
 @theme inline {
   --color-background: var(--background);
+  --color-raise: var(--raise);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
+  --color-chart: var(--chart);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display);
 }
+
+/* "closed:hidden" hides something while the sidebar is collapsed. */
+@custom-variant closed (&:where([data-sidebar="closed"] *));
 
 html {
   background: var(--background);
+  color-scheme: dark; /* dark scrollbars and menus */
 }
 body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
-
-/* A faint grid, like chart paper, that fades out down the screen. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: linear-gradient(to bottom, black, transparent 85%);
+h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
 /* The agent's timeline. A light sweeps over the step it is on now, and each new
@@ -57,6 +64,9 @@ body::before {
     background-clip: text;
     animation: shimmer 1.8s linear infinite;
   }
+  .skeleton {
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
   .arrive {
     animation: arrive 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
@@ -68,6 +78,9 @@ body::before {
     border: 1px solid var(--accent);
     animation: ping 1.6s ease-out infinite;
   }
+}
+@keyframes breathe {
+  from { opacity: 0.45; }
 }
 @keyframes shimmer {
   from { background-position: 120% 0; }
@@ -94,22 +107,28 @@ body::before {
     scroll-behavior: smooth;
   }
 }
-section[id] {
-  scroll-margin-top: 1.5rem;
+section[id],
+form[id] {
+  scroll-margin-top: 5rem; /* clears the bar at the top of the app */
 }
 
 /* "Download as PDF" prints the page. Paper is white, so the colours flip. */
 @media print {
-  body::before {
-    display: none;
+  html {
+    color-scheme: light;
   }
   :root {
     --background: #ffffff;
+    --raise: #ffffff;
     --surface: #ffffff;
     --foreground: #111111;
+    --surface-2: #ffffff;
     --muted: #555555;
+    --faint: #555555;
     --line: #cccccc;
+    --line-strong: #cccccc;
     --accent: #b34700;
+    --chart: #b34700;
   }
   body {
     print-color-adjust: exact;

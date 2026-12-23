@@ -122,7 +122,6 @@ export function ResearchAgent({
             ...old,
             date: event.date,
             label: event.reused ? "Asked earlier today, so this is the saved answer" : undefined,
-            notice: event.saved ? "Saved to your notes." : old.notice,
           };
       }
     });
@@ -198,12 +197,12 @@ export function ResearchAgent({
             maxLength={300}
             placeholder="For example: is it expensive vs peers?"
             autoComplete="off"
-            className="min-w-0 flex-1 border border-line bg-surface px-4 py-3 transition-colors placeholder:text-muted hover:border-muted focus:border-accent focus:outline-none"
+            className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-5 py-3 transition-colors placeholder:text-muted hover:border-muted focus:border-accent focus:outline-none"
           />
           <button
             type="submit"
             disabled={working || !question.trim()}
-            className="bg-accent px-6 py-3 font-semibold text-black transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+            className="rounded-full bg-accent px-6 py-3 font-semibold text-black transition hover:brightness-110 active:translate-y-px disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
           >
             {working ? "Working..." : "Ask"}
           </button>
@@ -217,7 +216,7 @@ export function ResearchAgent({
                   setQuestion(idea);
                   document.getElementById("question")?.focus();
                 }}
-                className="border border-line px-3 py-1.5 text-left text-muted transition-colors hover:border-muted hover:text-foreground"
+                className="rounded-2xl border border-line-strong px-3 py-1.5 text-left text-muted transition-colors hover:border-muted hover:text-foreground"
               >
                 {idea}
               </button>
@@ -231,7 +230,7 @@ export function ResearchAgent({
       </form>
 
       {error && (
-        <p role="alert" className="mt-6 border border-accent px-4 py-3 text-sm print:hidden">
+        <p role="alert" className="mt-6 rounded-xl border border-accent px-4 py-3 text-sm print:hidden">
           {error}
         </p>
       )}
