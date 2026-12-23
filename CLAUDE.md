@@ -50,20 +50,22 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   load.py               Writes to Postgres
   run.py                Runs fetch -> compute and prints results. --save also loads to Postgres and logs to
                         pipeline_runs. --show TITAN prints one company in full
-  tests/                Pytest checks for compute.py
+  tests/                Pytest checks for compute.py and the gap filling in fetch.py
 /evals
   questions.json        24 questions, including ones the agent should refuse or can't answer
   run_evals.py          Asks the deployed site, scores the answers, writes /data/eval_results.json. Right answers are
                         looked up in the database, not typed in. Skips the daily limit with a code made from the
                         database password. --site tests another address, --only asks just some questions
   tests/                Pytest checks for the scoring itself
-/.github/workflows/pipeline.yml   Daily pipeline run
+/.github/workflows/pipeline.yml   Updates the data at about 6:47 pm India time, Monday to Friday. Can also be started by hand
 ```
 
 ## Universe
 Nifty 50 stocks (NSE list, December 2026), excluding the 11 banks, NBFCs and insurers (their accounts don't fit standard ratios). That leaves 39 companies. BSE Ltd stays in because it is an exchange. Tickers use the `.NS` suffix for yfinance. Peer groups are hand-made in `universe.py`, 3 to 5 peers per company, and can include companies outside the Nifty 50 where needed. These 67 extra peers are stored too, with an empty `peer_group`, but users can't research them.
 
 Drop any ticker where yfinance returns incomplete data, and log why. A company needs a complete latest year and at least 3 complete years. As of December 2026 only Nestle India is dropped (its FY2026 accounts are mostly blank on Yahoo). It returns automatically if Yahoo fills the gap.
+
+Yahoo sends some GitHub machines data with gaps, always for the same few companies. Two gaps are filled, both checked against all 106 companies: a missing share count comes from Yahoo's share-count history (within 0.1%), and a blank cash total is the sum of its two parts, but only if that sum matches in the company's other years. If more than 3 of the 106 companies are still missing, nothing is saved and the site keeps the last good data, because missing peers would shift medians and fair values.
 
 Fair values are switched off, with the reason in `method_note`, for companies with no fair Indian peers: IndiGo (no other listed airline with data) and Tata Motors Passenger Vehicles (mostly Jaguar Land Rover).
 
