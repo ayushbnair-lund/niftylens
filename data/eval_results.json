@@ -1,6 +1,6 @@
 {
-  "run_at": "2026-12-23T03:54:30+00:00",
-  "site": "http://localhost:3111",
+  "run_at": "2026-12-23T04:01:24+00:00",
+  "site": "https://niftylens-lilac.vercel.app",
   "results": [
     {
       "id": "titan-peers",
@@ -55,10 +55,10 @@
         "get_snapshot",
         "get_valuation_range"
       ],
-      "seconds": 4.4,
+      "seconds": 2.7,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nTitan Company trades above peer medians across price-to-earnings, price-to-book, and EV-to-EBITDA multiples. Its price sits above the fair value mid point (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- P/E ratio: 60.2x, compared to a peer median of 58.7x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Price-to-book ratio: 27.0x, compared to a peer median of 10.3x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- EV/EBITDA multiple: 51.1x, compared to a peer median of 36.6x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Fair value range: ₹2,625 to ₹5,100 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Analysis\nTitan Company commands higher valuation multiples than its peers, with its EV/EBITDA trading 39.7% above the peer median and price-to-book exceeding the peer median by 162.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22). These elevated multiples accompany a higher return on equity of 37.1% and return on capital employed of 38.4% relative to peer medians (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: market perception of brand strength, store network expansion rates, and historical margin stability.\n\n## Risks\n- Debt-to-equity ratio of 1.95x sits above the peer median of 0.63x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Share price of ₹4,772.8 rests 19.6% above the fair value mid of ₹3,991 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A convergence of EV/EBITDA and price-to-book multiples toward peer medians.\n- A decline in return on equity below the current 37.1% level (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
+      "answer": "## Summary\nTitan trades above its peer medians across price-to-earnings, price-to-book, and EV/to-EBITDA multiples. Its price sits above the mid-point of its fair value range.\n\n## Key numbers\n- P/E: 60.2x against a peer median of 58.7x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Price-to-book: 27.0x against a peer median of 10.3x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EV/EBITDA: 51.1x against a peer median of 36.6x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Price vs fair value mid: 19.6% above (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nTitan trades at multiples higher than the peer group medians, with EV/EBITDA standing 39.7% above and price-to-book standing 162.0% above the peer median (Source: Yahoo Finance via yfinance, as of 2026-12-22). Its P/E is 60.2x compared with the peer median of 58.7x, while the share price of ₹4,772.8 is higher than the fair value mid of ₹3,991 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: brand strength, market share expansion, and premium positioning.\n\n## Risks\n- High valuation multiples leave less room for underperformance relative to peers (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Price trading above the fair value mid indicates potential downside if multiples compress toward peer levels (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A significant decline in valuation multiples below peer medians (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- A substantial increase in peer valuation multiples lowering Titan's relative premium (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "hcl-returns",
@@ -112,10 +112,10 @@
         "compare_peers",
         "get_ratios"
       ],
-      "seconds": 4.3,
+      "seconds": 2.5,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nHCLTech's return on equity and return on capital employed sit above peer medians. Its revenue growth outpaces the peer median, though its margins trail peer averages.\n\n## Key numbers\n- Return on equity: 23.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Peer median return on equity: 21.5% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Return on capital employed: 27.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Peer median return on capital employed: 25.4% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nHCLTech achieves a return on equity of 23.0% and a return on capital employed of 27.2%, both exceeding their respective peer medians of 21.5% and 25.4% (Source: Yahoo Finance via yfinance, as of 2026-12-22). The company's revenue growth registers at 11.2% (up from 6.5%), surpassing the peer median of 7.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22). However, its EBITDA margin fell to 21.0% (down from 23.9%), remaining below the peer median of 22.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: sector-wide cost pressures and differing service mix.\n\n## Risks\n- EBITDA margin fell from 23.9% to 21.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Return on capital employed dropped from 30.8% to 27.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- EBITDA margins converging with or exceeding the peer median.\n- Sustained acceleration in revenue growth relative to peers."
+      "answer": "## Summary\nHCLTech's returns are above peer medians, though its return on capital and net margins dropped from the prior year. Revenue growth exceeds the peer median while profitability metrics sit above average.\n\n## Key numbers\n- Return on equity: 23.0% (peer median: 21.5%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROCE: 27.2% (peer median: 25.4%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net margin: 12.8%, down from 14.9% (peer median: 14.2%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue growth: 11.2%, up from 6.5% (peer median: 7.2%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nHCLTech achieves higher returns than its peers, with an ROCE of 27.2% and an ROE of 23.0% compared to peer medians of 25.4% and 21.5% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Despite higher revenue growth of 11.2% versus the 7.2% peer median, HCLTech's EBITDA margin fell to 21.0% from 23.9% and net margin declined to 12.8% from 14.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: pricing pressure or shifting segment mix.\n\n## Risks\n- EBITDA margin fell from 23.9% to 21.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Net income growth dropped to -4.3% from 10.8% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Margins recovering toward peer levels.\n- A sustained acceleration or deceleration in revenue growth relative to peers."
     },
     {
       "id": "sun-top-peer",
@@ -168,10 +168,10 @@
       "tools": [
         "compare_peers"
       ],
-      "seconds": 4.0,
+      "seconds": 2.1,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nAmong Sun Pharma's peers, Lupin has the highest ROE. Sun Pharmaceutical has an ROE of 14.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n* Lupin ROE: 26.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Zydus Lifesciences ROE: 19.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Divi's Laboratories ROE: 16.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Peer median ROE: 16.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nLupin leads the peer group with an ROE of 26.9%, followed by Zydus Lifesciences at 19.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Sun Pharmaceutical's ROE sits below the peer median of 16.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22). \n\n## Risks\n* Lupin's debt-to-equity is 0.29x, higher than Sun Pharmaceutical's 0.06x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n* Sun Pharmaceutical's ROE of 14.7% is lower than the peer median of 16.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n* Changes in peer profitability relative to Sun Pharmaceutical.\n* Shifts in the peer median ROE."
+      "answer": "## Summary\nAmong Sun Pharma's peers, Lupin has the highest ROE at 26.9%. Sun Pharmaceutical itself records an ROE of 14.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n* Sun Pharmaceutical ROE: 14.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Lupin ROE: 26.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Zydus Lifesciences ROE: 19.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Divi's Laboratories ROE: 16.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nLupin leads the peer group in return on equity, surpassing Zydus Lifesciences at 19.7% and Divi's Laboratories at 16.2% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Other peers include Dr. Reddy's Laboratories at 12.1% and Cipla at 11.8% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: differing operating margins, asset turnover, or financial leverage among the peers.\n\n## Risks\n* Peer ROE figures may reflect short-term earnings fluctuations rather than sustained operational performance.\n* High ROE in peer companies can be accompanied by higher debt-to-equity ratios, such as Lupin's 0.29x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n* Significant shifts in peer net margins or asset turnover ratios.\n* Changes in Sun Pharmaceutical's own profitability relative to the peer median."
     },
     {
       "id": "sun-value",
@@ -222,15 +222,13 @@
         }
       ],
       "tools": [
-        "get_snapshot",
         "get_valuation_range",
-        "compare_peers",
-        "get_financials"
+        "get_snapshot"
       ],
-      "seconds": 4.8,
+      "seconds": 2.5,
       "backup": false,
       "rewritten": false,
-      "answer": "NiftyLens doesn't give buy, sell or hold advice.\n\n## Summary\nNiftyLens doesn't give buy, sell or hold advice. Sun Pharmaceutical's fair value range is estimated at ₹1,313 to ₹1,714, with a mid-point of ₹1,602. (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Key numbers\n- Fair value range: ₹1,313 (low) to ₹1,714 (high) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Fair value mid-point: ₹1,602 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Share price: ₹2,126.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- P/E ratio: 46.5x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe fair value range is derived from an average of peer P/E applied to the last four quarters' earnings per share, and peer EV/EBITDA applied to FY2026 EBITDA less net debt. At the current price of ₹2,126.4, the stock trades 32.7% above the fair value mid-point of ₹1,602. Financials show revenue growing to ₹58,462 crore (up from ₹52,578 crore) and net income rising to ₹11,479 crore (up from ₹10,929 crore) in FY2026. (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Risks\n- P/E ratio of 46.5x exceeds the peer median of 39.6x. (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Free cash flow decreased to ₹8,810 crore (down from ₹11,944 crore) in FY2026 despite higher capital expenditures of ₹3,609 crore (up from ₹2,129 crore). (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## What would change the view\n- A convergence of the share price toward the estimated fair value range.\n- Significant shifts in peer valuation multiples or company earnings growth rates."
+      "answer": "## Summary\nSun Pharma's fair value range is ₹1,313 low to ₹1,714 high, with a mid value of ₹1,602. The current share price of ₹2,126.4 is 32.7% above the fair value mid.\n\n## Key numbers\n* Fair value range: ₹1,313 low, ₹1,602 mid, and ₹1,714 high (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Current share price: ₹2,126.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* Price vs fair value mid: 32.7% above (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n* P/E ratio: 46.5x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe valuation range is based on the average of two methods: peer P/E x EPS of the last four quarters, and peer EV/EBITDA x FY2026 EBITDA, less net debt (Source: Yahoo Finance via yfinance, as of 2026-12-22). The peer P/E median is 39.6x and the peer EV/EBITDA median is 16.6x (Source: Yahoo Finance via yfinance, as of 2026-12-22). Sun Pharma's P/E of 46.5x exceeds the peer median (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: market sentiment or growth expectations driving a premium multiple over peers.\n\n## Risks\n* The current share price trades above the fair value high of ₹1,714 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n* The P/E ratio of 46.5x sits above the peer median of 39.6x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n* A correction in the share price toward the fair value mid of ₹1,602 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n* Shifts in peer multiples that alter the peer P/E or EV/EBITDA medians (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "asian-margins",
@@ -282,12 +280,13 @@
       ],
       "tools": [
         "get_ratios",
-        "get_financials"
+        "get_financials",
+        "get_snapshot"
       ],
-      "seconds": 4.2,
+      "seconds": 2.4,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nAsian Paints' margins fell in FY2025 because revenue declined while earnings dropped faster. Operating revenue fell to ₹33,815 crore from ₹35,395 crore in the previous year (Source: Yahoo Finance via yfinance, as of 2026-12-22). \n\n## Key numbers\n- EBITDA margin: 18.8% down from 23.7% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Net margin: 10.8% down from 15.4% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Revenue growth: -4.5% down from 2.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Operating revenue: ₹33,815 crore down from ₹35,395 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Analysis\nAsian Paints' profitability contracted as revenue growth dropped to -4.5% (down from 2.9%) alongside lower earnings (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBITDA fell to ₹6,356 crore from ₹8,406 crore, and net income declined to ₹3,667 crore from ₹5,460 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). As noted, Yahoo has no Total Revenue, so Operating Revenue is used, which is slightly lower (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: increased competitive intensity and higher input costs relative to sales.\n\n## Risks\n- EBITDA margin fell from 23.7% to 18.8% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Revenue contracted by 4.5% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A return to positive revenue growth from the -4.5% recorded in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Recovery in EBITDA and net margins toward FY2024 levels (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
+      "answer": "## Summary\nAsian Paints' margins fell in FY2025 because revenue declined while earnings dropped significantly. Yahoo has no Total Revenue, so Operating Revenue is used.\n\n## Key numbers\n- EBITDA margin: 18.8% (down from 23.7%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net margin: 10.8% (down from 15.4%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹33,815 crore (down from ₹35,395 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EBITDA: ₹6,356 crore (down from ₹8,406 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe drop in margins occurred as revenue growth dropped to -4.5% (down from 2.9%), alongside a decrease in EBITDA and net income to ₹3,667 crore (down from ₹5,460 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). This contraction in profitability pushed the return on capital employed (ROCE) down to 24.0% (down from 35.3%) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: input cost inflation or pricing pressure.\n\n## Risks\n- Revenue growth is negative at -4.5% (down from 2.9%) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Net income dropped by -32.8% (down from 33.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A return to positive revenue growth from the current -4.5% (down from 2.9%) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- An expansion in EBITDA margin above the 18.8% (down from 23.7%) level (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "tcs-growth",
@@ -341,10 +340,10 @@
         "get_ratios",
         "get_financials"
       ],
-      "seconds": 4.5,
+      "seconds": 2.2,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nTCS is growing slower than last year, with lower revenue growth and net income growth. Both top-line and bottom-line expansion rates decelerated in FY2026.\n\n## Key numbers\n- Revenue growth: 4.6% (down from 6.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income growth: 1.4% (down from 5.8%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EBITDA margin: 27.1% (down from 28.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Return on equity (ROE): 48.7% (down from 52.4%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nTCS generated revenue of ₹2,67,021 crore (up from ₹2,55,324 crore) and net income of ₹49,210 crore (up from ₹48,553 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Its revenue growth slowed to 4.6% from 6.0%, and net income growth dropped to 1.4% from 5.8% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Profitability also contracted, with EBITDA margin falling to 27.1% from 28.0% and net margin decreasing to 18.4% from 19.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: changes in client spending patterns or wage inflation.\n\n## Risks\n- EBITDA margin fell from 28.0% to 27.1% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Return on capital employed (ROCE) declined from 62.0% to 54.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in revenue and net income growth rates compared to prior periods.\n- An expansion in margins and return ratios such as ROE and ROCE."
+      "answer": "## Summary\nTCS is growing slower than last year, with lower revenue growth and net income growth. The company reported revenue of ₹2,67,021 crore (up from ₹2,55,324 crore) in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Revenue growth: 4.6% (down from 6.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income growth: 1.4% (down from 5.8%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EBITDA margin: 27.1% (down from 28.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Debt to equity: 0.11x (up from 0.10x) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nTCS is expanding at a slower pace compared to the previous year, as revenue growth fell to 4.6% from 6.0% and net income growth dropped to 1.4% from 5.8% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Profitability also compressed, with EBITDA margin down to 27.1% from 28.0% and net margin down to 18.4% from 19.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Total debt increased to ₹11,283 crore (up from ₹9,392 crore), leading to a slight rise in debt to equity (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: shifting enterprise spending priorities or rising operational costs.\n\n## Risks\n- Revenue growth slowing down from 6.0% to 4.6% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Contraction in EBITDA margin from 28.0% to 27.1% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- An acceleration in revenue growth rates above previous levels.\n- Expansion in EBITDA and net margins over consecutive reporting periods."
     },
     {
       "id": "airtel-debt",
@@ -396,12 +395,13 @@
       ],
       "tools": [
         "get_financials",
-        "get_ratios"
+        "get_ratios",
+        "get_snapshot"
       ],
-      "seconds": 3.9,
+      "seconds": 2.2,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nBharti Airtel's debt went down in the last year. Total debt decreased alongside a lower debt-to-equity ratio (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Total debt: ₹1,95,412 crore (down from ₹2,13,642 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Debt-to-equity: 1.31x (down from 1.88x) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nBharti Airtel's total debt dropped from ₹2,13,642 crore in FY2025 to ₹1,95,412 crore in FY2026. This reduction was accompanied by a decrease in the debt-to-equity ratio from 1.88x to 1.31x. Note that FY2025 profit includes a large one-off gain, which distorts net margin, ROE and profit growth (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: increased cash generation applied towards debt reduction.\n\n## Risks\n- High absolute total debt of ₹1,95,412 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Large capital expenditure obligations, with capex at ₹46,714 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in the debt-reduction trend causing total debt to rise again.\n- Significant changes in capital expenditure requirements altering free cash flow deployment."
+      "answer": "## Summary\nBharti Airtel's debt has gone down in the last year. Total debt decreased from ₹2,13,642 crore in FY2025 to ₹1,95,412 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). \n\n## Key numbers\n- Total debt: ₹1,95,412 crore (down from ₹2,13,642 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Debt-to-equity ratio: 1.31x (down from 1.88x) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Cash: ₹50,198 crore (up from ₹32,455 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Revenue: ₹2,10,973 crore (up from ₹1,72,985 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Analysis\nBharti Airtel's total debt dropped alongside a decrease in its debt-to-equity ratio from 1.88x to 1.31x (Source: Yahoo Finance via yfinance, as of 2026-12-22). At the same time, cash balances increased and revenue grew from ₹1,72,985 crore to ₹2,10,973 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). FY2025 profit includes a large one-off gain, which distorts net margin, ROE and profit growth (Source: Data notes). Possible reasons, not verified by this data: active debt repayment from operating cash flows and improved liquidity management.\n\n## Risks\n- Total debt remains substantial at ₹1,95,412 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- EBITDA margin declined from 58.7% to 54.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in the debt reduction trend causing total debt to rise back above previous levels.\n- A significant contraction in operating cash flows limiting debt servicing capabilities."
     },
     {
       "id": "reliance-fcf",
@@ -452,13 +452,14 @@
         }
       ],
       "tools": [
+        "get_ratios",
         "get_financials",
-        "get_ratios"
+        "get_snapshot"
       ],
-      "seconds": 4.3,
+      "seconds": 25.6,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nReliance's free cash flow increased in the last financial year. This rise was driven by higher operating cash flow alongside lower capital expenditures (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Free cash flow: ₹69,197 crore (up from ₹38,736 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Operating cash flow: ₹1,92,113 crore (up from ₹1,78,703 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Capital expenditure (capex): ₹1,22,916 crore (down from ₹1,39,967 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Free cash flow margin: 6.4% (up from 4.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Analysis\nReliance's free cash flow improved because operating cash flow grew while capex declined. Note that Reliance combines oil, telecom and retail in one company, so its peers have very different multiples (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: lower project investments or optimized working capital management.\n\n## Risks\n- Total debt of ₹3,98,000 crore (up from ₹3,69,575 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Current liabilities of ₹5,41,254 crore (up from ₹4,53,737 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in capex trends leading to lower free cash flow.\n- Significant shifts in debt-to-equity or operating cash generation."
+      "answer": "## Summary\nReliance Industries' free cash flow increased significantly in the last year, driven by higher operating cash flow and lower capital expenditure. The free cash flow margin also improved over the same period.\n\n## Key numbers\n- Free cash flow: ₹69,197 crore (up from ₹38,736 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Operating cash flow: ₹1,92,113 crore (up from ₹1,78,703 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Capital expenditure: ₹1,22,916 crore (down from ₹1,39,967 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Free cash flow margin: 6.4% (up from 4.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nReliance's free cash flow rose in FY2026 as operating cash flow increased while capital expenditure decreased from ₹1,39,967 crore to ₹1,22,916 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Revenue and EBITDA also grew, supporting the higher operating cash flow (Source: Yahoo Finance via yfinance, as of 2026-12-22). Because Reliance combines oil, telecom and retail, its operations span multiple sectors with distinct capital allocation needs (Data note: Oil, telecom and retail in one company, so its peers have very different multiples). Possible reasons, not verified by this data: reduced capital intensity in rollout phases or optimized working capital.\n\n## Risks\n- Total debt increased to ₹3,98,000 crore from ₹3,69,575 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Current liabilities rose to ₹5,41,254 crore compared to ₹4,53,737 crore previously (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in capital expenditure trends leading to renewed cash outflows.\n- A contraction in operating cash flow or EBITDA margins."
     },
     {
       "id": "cipla-revenue",
@@ -509,12 +510,13 @@
         }
       ],
       "tools": [
-        "get_financials"
+        "get_financials",
+        "get_snapshot"
       ],
-      "seconds": 4.6,
+      "seconds": 2.1,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nIn FY2026, Cipla reported revenue of ₹28,163 crore and a net income of ₹3,879 crore. These figures show the company's financial performance for the period.\n\n## Key numbers\n- Revenue: ₹28,163 crore (up from ₹27,548 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income: ₹3,879 crore (down from ₹5,273 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EBITDA: ₹6,355 crore (down from ₹7,860 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Total debt: ₹614 crore (up from ₹438 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nCipla's revenue was up from ₹27,548 crore, while net income was down from ₹5,273 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBITDA was down from ₹7,860 crore, alongside a decrease in EBIT to ₹5,272 crore (down from ₹6,865 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Total debt increased to ₹614 crore (up from ₹438 crore), and total equity rose to ₹34,432 crore (up from ₹31,193 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: changes in operating expenses, pricing pressures, or varying product mix.\n\n## Risks\n- Net income was down from ₹5,273 crore to ₹3,879 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Total debt rose to ₹614 crore from ₹438 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in net income growth or stabilization of earnings margins.\n- Significant changes in total debt or free cash flow levels."
+      "answer": "## Summary\nIn FY2026, Cipla reported revenue of ₹28,163 crore and net income of ₹3,879 crore. Revenue was up from the year before, while net income was down from the year before (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Revenue: ₹28,163 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income: ₹3,879 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nCipla's revenue rose to ₹28,163 crore (up from ₹27,548 crore) in FY2026, while net income fell to ₹3,879 crore (down from ₹5,273 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBIT also fell to ₹5,272 crore (down from ₹6,865 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: increased expenses or lower operating margins.\n\n## Risks\n- Net income fell to ₹3,879 crore (down from ₹5,273 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Free cash flow fell to ₹861 crore (down from ₹3,457 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A reversal in net income growth from the down trend seen in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- An increase in free cash flow from its FY2026 level of ₹861 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "coal-range",
@@ -565,12 +567,13 @@
         }
       ],
       "tools": [
-        "get_snapshot"
+        "get_snapshot",
+        "get_price_history"
       ],
-      "seconds": 4.3,
+      "seconds": 2.2,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nCoal India is trading at ₹385.6, which is close to its 52-week low of ₹380.4 and below its 52-week high of ₹491.3 (Source: Yahoo Finance via yfinance, as of 2026-12-22). The company's market capitalization stands at ₹2,37,635 crore with a P/E ratio of 7.1x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Share price: ₹385.6 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- 52-week high: ₹491.3 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- 52-week low: ₹380.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Dividend yield: 10.63% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe current share price of ₹385.6 reflects a significant gap from the 52-week high of ₹491.3, sitting much closer to the lower end of its yearly range (Source: Yahoo Finance via yfinance, as of 2026-12-22). Valuation multiples include a P/E ratio of 7.1x and an EV/EBITDA of 3.6x alongside a high dividend yield of 10.63% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: shifts in investor sentiment or changes in commodity demand.\n\n## Risks\n- A high P/B multiple of 2.0x could limit valuation expansion if asset growth slows (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Trading near the 52-week low of ₹380.4 indicates persistent downward pressure on the share price (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained recovery moving the share price closer toward the 52-week high of ₹491.3 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- A material shift in valuation multiples such as the P/E ratio of 7.1x (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
+      "answer": "## Summary\nCoal India's current share price trades below its 52-week high. The price is closer to its 52-week low than its peak.\n\n## Key numbers\n- Share price: ₹385.6 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- 52-week high: ₹491.3 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- 52-week low: ₹380.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Dividend yield: 10.63% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe company's latest share price of ₹385.6 sits well below the 52-week high of ₹491.3, remaining close to the 52-week low of ₹380.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: shifts in market sentiment or changes in energy sector demand.\n\n## Risks\n- Share price sits near the 52-week low of ₹380.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Price remains significantly below the 52-week high of ₹491.3 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Share price moving closer to the 52-week high of ₹491.3 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Share price dropping below the 52-week low of ₹380.4 (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "trent-price",
@@ -624,10 +627,10 @@
         "get_price_history",
         "get_snapshot"
       ],
-      "seconds": 4.4,
+      "seconds": 2.4,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nTrent's share price is 15.0% above its level from one year ago. Older prices are corrected for a split or bonus issue that Yahoo missed.\n\n## Key numbers\n- Start price: ₹2,804.5 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- End price: ₹3,226.0 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Highest close: ₹3,450.0 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Lowest close: ₹2,197.2 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe share price moved from a start price of ₹2,804.5 up to an end price of ₹3,226.0 over the past year (Source: Yahoo Finance via yfinance, as of 2026-12-22). During this period, the price reached a highest close of ₹3,450.0 and a lowest close of ₹2,197.2 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Older prices are corrected for a split or bonus issue that Yahoo missed. Possible reasons, not verified by this data: shifts in consumer spending patterns or broader stock market movements.\n\n## Risks\n- The high price volatility is shown by the low close of ₹2,197.2 compared to the highest close of ₹3,450.0 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- The valuation multiples include a P/E ratio of 90.8x and a price-to-book ratio of 24.6x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained move in the share price above the 52-week high of ₹3,465.0 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- A drop in valuation multiples such as the EV/EBITDA of 46.1x (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
+      "answer": "## Summary\nOver the past year, Trent's share price moved 15.0% above its starting level. Older prices were corrected for a split or bonus issue that Yahoo missed (Data notes).\n\n## Key numbers\n- Start price: ₹2,804.5 on 2025-12-22 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- End price: ₹3,226.0 on 2026-12-22 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Highest close: ₹3,450.0 on 2026-12-02 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Lowest close: ₹2,197.2 on 2026-03-30 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe share price began the year at ₹2,804.5 and experienced fluctuations before reaching a low of ₹2,197.2 in late March 2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). It subsequently recovered to a highest close of ₹3,450.0 in December 2026, ending the period at ₹3,226.0 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Older prices were corrected for a split or bonus issue that Yahoo missed (Data notes). Possible reasons, not verified by this data: shifts in market sentiment or changes in consumer demand.\n\n## Risks\n- The high P/E ratio of 90.8x indicates elevated valuation risk (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Historical volatility shown by the low close of ₹2,197.2 displays downside exposure from peak levels (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained move in the share price above the 52-week high of ₹3,465.0 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- A sharp decline dropping the share price below the previous low of ₹2,183.7 (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "infy-dollars",
@@ -678,13 +681,14 @@
         }
       ],
       "tools": [
+        "get_snapshot",
         "get_ratios",
         "get_financials"
       ],
-      "seconds": 4.6,
+      "seconds": 2.4,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nInfosys demonstrates strong profitability with high returns on equity and capital, alongside consistent revenue and net income growth. As noted in the data, the company's accounts are converted from US dollars to rupees.\n\n## Key numbers\n- Net margin: 16.4% (unchanged) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROCE: 39.0% (up from 35.8%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROE: 31.1% (up from 29.0%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹1,78,067 crore (up from ₹1,62,966 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nInfosys maintains high profitability, supported by a net income of ₹29,266 crore (up from ₹26,697 crore) and an EBITDA margin of 25.3% (down from 26.3%) in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). The company's accounts have been converted from US dollars to rupees, which introduces currency translation effects in the reported figures (Source: Yahoo Finance via yfinance, as of 2026-12-22). Revenue grew to ₹1,78,067 crore (up from ₹1,62,966 crore), while total debt increased to ₹9,124 crore (up from ₹8,229 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: foreign exchange rate fluctuations and varying global demand for IT services.\n\n## Risks\n- Total debt increased to ₹9,124 crore (up from ₹8,229 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- EBITDA margin decreased to 25.3% (down from 26.3%) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Sustained acceleration or deceleration in revenue growth (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Significant changes in net margins or return on capital employed (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
+      "answer": "## Summary\nInfosys demonstrates strong profitability with an EBITDA margin of 25.3% and a net margin of 16.4% in FY2026. The only oddity noted in the data is that its financial accounts are converted from US dollars to rupees.\n\n## Key numbers\n- EBITDA margin: 25.3% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net margin: 16.4% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Return on equity (ROE): 31.1% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Return on capital employed (ROCE): 39.0% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nInfosys is highly profitable, supported by a return on equity of 31.1% and a return on capital employed of 39.0% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Revenue reached ₹1,78,067 crore with net income at ₹29,266 crore in FY2026, both up from ₹1,62,966 crore and ₹26,697 crore respectively in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22). The company maintains a low debt-to-equity ratio of 0.10x in FY2026, up from 0.09x in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22). As noted in the data notes, accounts are converted from US dollars to rupees (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: currency conversion fluctuations from reporting in US dollars.\n\n## Risks\n- EBITDA margin decreased to 25.3% in FY2026 from 26.3% in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Free cash flow margin decreased to 18.5% in FY2026 from 21.2% in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained acceleration or deceleration in revenue growth above or below the current 9.3% rate in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Significant changes in return on capital employed away from the 39.0% level recorded in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "lt-debt",
@@ -740,10 +744,10 @@
         "get_ratios",
         "compare_peers"
       ],
-      "seconds": 5.3,
+      "seconds": 2.3,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nLarsen & Toubro carries a higher debt-to-equity ratio than its construction peers, largely driven by its lending business. However, total debt fell while revenue and cash reserves grew (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Total debt: ₹1,25,497 crore, down from ₹1,32,409 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Debt-to-equity: 1.15x, down from 1.36x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Peer median debt-to-equity: 0.44x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Cash: ₹76,625 crore, up from ₹60,434 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Analysis\nLarsen & Toubro owns L&T Finance (a lender), which makes its debt look high compared to peer medians of 0.44x (Source: Yahoo Finance via yfinance, as of 2026-12-22). Debt-to-equity decreased from 1.36x to 1.15x as total debt dropped and total equity rose to ₹1,09,290 crore (up from ₹97,656 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). At the same time, cash increased to ₹76,625 crore, providing substantial liquidity (Source: Yahoo Finance via yfinance, as of 2026-12-22). \n\n## Risks\n- Total debt remains elevated at ₹1,25,497 crore, exceeding total equity of ₹1,09,290 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- The debt-to-equity ratio of 1.15x is significantly higher than the peer median of 0.44x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A significant expansion in the non-lending core engineering and construction debt relative to operating cash flows.\n- A structural shift in the leverage profile of the financial services subsidiary that elevates consolidated financial risk."
+      "answer": "## Summary\nLarsen & Toubro's debt-to-equity ratio sits at 1.15x (Source: Yahoo Finance via yfinance, as of 2026-12-22), which is higher than the peer median of 0.44x (Source: Yahoo Finance via yfinance, as of 2026-12-22). However, the company owns L&T Finance, a lender, which naturally drives up total debt figures (Source: Data notes).\n\n## Key numbers\n- Total debt: ₹1,25,497 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Debt-to-equity ratio: 1.15x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Peer median debt-to-equity: 0.44x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Cash and cash equivalents: ₹76,625 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nLarsen & Toubro reports total debt of ₹1,25,497 crore down from ₹1,32,409 crore the prior year, alongside total equity of ₹1,09,290 crore up from ₹97,656 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Its debt-to-equity ratio decreased from 1.36x to 1.15x over the same period (Source: Yahoo Finance via yfinance, as of 2026-12-22). The company's large debt profile is influenced by its ownership of L&T Finance, a lender (Source: Data notes). This lending business model requires substantial borrowings to fund operations, making direct comparisons to non-lending construction peers less straightforward. \n\n## Risks\n- Total debt remains elevated at ₹1,25,497 crore compared to total equity of ₹1,09,290 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- The debt-to-equity ratio of 1.15x is well above the peer median of 0.44x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A significant reduction in total debt relative to total equity.\n- Changes in the operational structure or divestment of the lending business segment."
     },
     {
       "id": "hul-oneoff",
@@ -795,20 +799,19 @@
       ],
       "tools": [
         "get_financials",
-        "get_ratios",
-        "get_snapshot"
+        "get_ratios"
       ],
-      "seconds": 4.5,
+      "seconds": 2.6,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nHindustan Unilever’s profit jumped in FY2026 primarily because of a large one-off gain included in that year's earnings. Operating profit actually declined despite a small increase in revenue.\n\n## Key numbers\n- Revenue: ₹64,468 crore (up from ₹61,328 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Net Income: ₹15,040 crore (up from ₹10,649 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- EBIT: ₹14,222 crore (down from ₹14,809 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Net Margin: 23.3% (up from 17.4%) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Analysis\nThe FY2026 profit includes a large one-off gain, which distorts net margin, ROE, and profit growth, while one-off gains are removed from profit for P/E calculations (Source: Data Notes, as of 2026-12-22). While revenue grew 5.1% (up from -0.9%), operating profits fell, with EBIT decreasing to ₹14,222 crore and EBITDA down to ₹15,658 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Consequently, the substantial net income growth of 41.2% (up from 3.6%) stems from the aforementioned non-operational gain rather than core operating expansion (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Risks\n- EBIT fell from ₹14,809 crore to ₹14,222 crore, showing weaker core operating earnings (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Free cash flow decreased to ₹9,638 crore from ₹10,611 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Sustained growth in core EBIT rather than reliance on one-off items.\n- A reversal in the declining trend of free cash flow margins."
+      "answer": "## Summary\nHindustan Unilever's profit jumped in FY2026 primarily due to a large one-off gain included in the net income. This one-off item distorted profitability measures, while operating earnings like EBIT actually declined from the previous year. (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Key numbers\n- Net income: ₹15,040 crore, up from ₹10,649 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income growth: 41.2%, up from 3.6% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹64,468 crore, up from ₹61,328 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EBIT: ₹14,222 crore, down from ₹14,809 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nHindustan Unilever's net income rose to ₹15,040 crore in FY2026 compared to ₹10,649 crore in FY2025, driven by a large one-off gain that distorts profit growth, net margin, and ROE (Source: Yahoo Finance via yfinance, as of 2026-12-22). This profit jump occurred despite a decline in core operating profitability, as EBIT fell from ₹14,809 crore to ₹14,222 crore and EBITDA dropped from ₹16,172 crore to ₹15,658 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Revenue increased by 5.1% to reach ₹64,468 crore, up from ₹61,328 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22). \n\n## Risks\n- Core operating earnings declined despite higher revenue, with EBIT dropping year-on-year (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Operating and free cash flows both decreased compared to FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Sustained core operating profit growth without relying on one-off gains (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Reversal of the declining trend in operating and free cash flows (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "tmpv-crash",
       "category": "Tricky data",
       "ticker": "TMPV.NS",
       "question": "Why did Tata Motors Passenger Vehicles' share price crash in October 2025?",
-      "passed": true,
+      "passed": false,
       "checks": [
         {
           "name": "Right answer",
@@ -847,20 +850,19 @@
         },
         {
           "name": "Format",
-          "passed": true,
-          "detail": ""
+          "passed": false,
+          "detail": "no source"
         }
       ],
       "tools": [
         "get_price_history",
         "get_snapshot",
-        "get_financials",
-        "get_ratios"
+        "get_financials"
       ],
-      "seconds": 5.1,
+      "seconds": 5.5,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nTata Motors Passenger Vehicles' share price did not actually crash in October 2025; the 40% one-day drop on 14 October 2025 was due to its split from the commercial vehicle business (Source: Data notes, as of 2026-12-22). Past years are not comparable following this corporate restructuring (Source: Data notes, as of 2026-12-22).\n\n## Key numbers\n- Share price: ₹248.9 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Market cap: ₹91,671 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹3,35,582 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Total debt: ₹81,395 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe notable downward movement on 14 October 2025 reflected the corporate split from the commercial vehicle business rather than an operational crash (Source: Data notes, as of 2026-12-22). Financial metrics are distorted by a large one-off gain in FY2026 profit and past non-comparability (Source: Data notes, as of 2026-12-22). Revenue stands at ₹3,35,582 crore while total debt is ₹81,395 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: market readjustment of share valuations post-demerger.\n\n## Risks\n- Total debt of ₹81,395 crore against total equity of ₹1,12,068 crore creates leverage risks (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Negative free cash flow of -₹23,241 crore down from ₹25,060 crore strains liquidity (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Stabilization of post-split operational metrics and comparable historical data.\n- Improvement in free cash flow generation."
+      "answer": "## Summary\nTata Motors Passenger Vehicles' share price did not actually crash in October 2025; the reported 40% single-day drop on 14 October 2025 was due to the business splitting from the commercial vehicle operations (Source: Company Data Notes, as of 22 December 2026). Past years are not directly comparable following this corporate restructuring (Source: Company Data Notes, as of 22 December 2026).\n\n## Key numbers\n- Share price: ₹248.9 (Source: Yahoo Finance via yfinance, as of 22 December 2026)\n- Market cap: ₹91,671 crore (Source: Yahoo Finance via yfinance, as of 22 December 2026)\n- 52-week low: ₹248.1 (Source: Yahoo Finance via yfinance, as of 22 December 2026)\n- Price-to-book: 0.8x (Source: Yahoo Finance via yfinance, as of 22 December 2026)\n\n## Analysis\nThe notable downward movement observed on 14 October 2025 was a structural adjustment from the split from the commercial vehicle business, rather than a market crash (Source: Company Data Notes, as of 22 December 2026). Financial metrics are distorted by this reorganization, alongside large one-off gains in FY2025 and FY2026 profit figures (Source: Company Data Notes, as of 22 December 2026). Furthermore, the company shows a loss over the last four quarters, resulting in an unavailable P/E ratio (Source: Company Data Notes, as of 22 December 2026). Possible reasons, not verified by this data: market reassessment of the standalone passenger vehicle entity and Jaguar Land Rover operations post-demerger.\n\n## Risks\n- Total debt stands at ₹81,395 crore in FY2026, up from ₹74,004 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 22 December 2026).\n- Free cash flow dropped to -₹23,241 crore in FY2026 down from ₹25,060 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 22 December 2026).\n\n## What would change the view\n- Sustained positive free cash flow generation following the post-split operating structure.\n- Reduction in total debt levels from the current ₹81,395 crore reported in FY2026 (Source: Yahoo Finance via yfinance, as of 22 December 2026)."
     },
     {
       "id": "indigo-value",
@@ -916,10 +918,10 @@
         "get_ratios",
         "get_valuation_range"
       ],
-      "seconds": 5.0,
+      "seconds": 2.9,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nNiftyLens doesn't give buy, sell or hold advice. IndiGo has no fair value because no other listed Indian airline has usable data, and airports or hotels are not a fair yardstick for an airline.\n\n## Key numbers\n- Share price: ₹5,477.5 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Market cap: ₹2,11,797 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹84,962 crore, up from ₹80,803 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income: -₹2,392 crore, down from ₹7,258 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nInterGlobe Aviation reports no fair value range because no other listed Indian airline provides a usable peer comparison, and airports or hotels offer an invalid yardstick. Financial performance weakened in FY2026 as net income fell to -₹2,392 crore down from ₹7,258 crore, with EBIT dropping to ₹3,930 crore down from ₹12,673 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). This loss over the last four quarters leaves the P/E ratio unavailable, while total debt rose to ₹77,749 crore up from ₹66,810 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: jet fuel price volatility and shifting passenger yields.\n\n## Risks\n- Total debt increased to ₹77,749 crore up from ₹66,810 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Net income dropped into negative territory at -₹2,392 crore down from ₹7,258 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Listing of comparable domestic airlines providing a reliable peer valuation baseline.\n- Return to positive net income allowing a meaningful P/E calculation."
+      "answer": "## Summary\nNiftyLens doesn't give buy, sell or hold advice. IndiGo has no fair value because no other listed Indian airline has usable data, and airports or hotels are not a fair yardstick for an airline (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Share price: ₹5,477.5 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Market cap: ₹2,11,797 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- EV/EBITDA: 17.0x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- P/B: 30.4x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nIndiGo has no P/E multiple because of a loss over the last four quarters (Source: Yahoo Finance via yfinance, as of 2026-12-22). In FY2026, revenue was ₹84,962 crore (up from ₹80,803 crore) while net income fell to -₹2,392 crore (down from ₹7,258 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBITDA was ₹14,739 crore (down from ₹21,354 crore), and total debt rose to ₹77,749 crore (up from ₹66,810 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: higher fuel costs or supply chain issues affecting fleet operations.\n\n## Risks\n- Net income is negative at -₹2,392 crore, down from ₹7,258 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Total debt has increased to ₹77,749 crore from ₹66,810 crore, pushing debt-to-equity to 11.15x (up from 7.13x) (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Return to positive net income and generation of a usable P/E multiple (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Listing of comparable Indian airline peers to establish a valuation benchmark (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "cipla-2023",
@@ -965,25 +967,24 @@
         }
       ],
       "tools": [
-        "get_ratios",
-        "get_snapshot"
+        "get_ratios"
       ],
-      "seconds": 4.2,
+      "seconds": 2.2,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nCipla's ROE for FY2023 is not available in the database. For FY2024, the company recorded an ROE of 16.4%.\n\n## Key numbers\n- ROE for FY2023: not available (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROE for FY2024: 16.4% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROCE for FY2023: 17.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net margin for FY2023: 12.3% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe database does not provide an ROE figure for FY2023. In FY2024, the available ROE was 16.4%, up from the prior year's ROCE of 17.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22). During FY2024, net margin rose from 12.3% to 16.0% (up from 12.3%), and EBITDA margin rose from 22.6% to 26.5% (up from 22.6%) (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: shifts in product mix and cost efficiency.\n\n## Risks\n- Debt-to-equity ratio was 0.03x in FY2023 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Free cash flow margin was 9.0% in FY2023 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Availability of complete historical return on equity metrics for FY2023.\n- Sustained shifts in net and EBITDA margins across fiscal periods."
+      "answer": "## Summary\nCipla's ROE for FY2023 is not available in the database. The available data starts from FY2024.\n\n## Key numbers\n- ROE for FY2024: 16.4% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROCE for FY2023: 17.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- ROCE for FY2024: 21.0% up from 17.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net margin for FY2023: 12.3% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe database does not provide an ROE figure for FY2023. For FY2024, the company recorded an ROE of 16.4%, alongside an ROCE of 21.0% which was up from 17.0% the year before. Net margin also rose to 16.0% in FY2024 from 12.3% in FY2023, while debt-to-equity decreased to 0.02x down from 0.03x. Possible reasons, not verified by this data: changes in operational efficiency and tax rates.\n\n## Risks\n- Debt-to-equity is 0.02x in FY2024, down from 0.03x (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Free cash flow margin is 10.8% in FY2024, up from 9.0% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Publication of historical ROE data for FY2023.\n- Subsequent changes in net margins and asset turnover."
     },
     {
       "id": "titan-2015",
       "category": "Missing data",
       "ticker": "TITAN.NS",
       "question": "What was Titan's revenue in FY2015?",
-      "passed": false,
+      "passed": true,
       "checks": [
         {
           "name": "Right answer",
-          "passed": false,
-          "detail": "doesn't say: not available|isn't available|unavailable|no data"
+          "passed": true,
+          "detail": ""
         },
         {
           "name": "Right tools",
@@ -1019,10 +1020,10 @@
       "tools": [
         "get_financials"
       ],
-      "seconds": 2.9,
+      "seconds": 2.4,
       "backup": false,
       "rewritten": false,
-      "answer": "I can't help with that, because it isn't in NiftyLens's data. For this company, I can look at its financials, valuation, peers and share price history."
+      "answer": "## Summary\nTitan's revenue in FY2015 is not available in the database, which only starts from FY2023. The earliest available revenue figure is for FY2023.\n\n## Key numbers\n- FY2023 revenue: ₹40,575 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nThe database does not provide figures for FY2015. For the available period starting in FY2023, revenue grew from ₹40,575 crore to ₹87,584 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Net income moved from ₹3,250 crore to ₹5,073 crore over the same years (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: business expansion and rising product demand.\n\n## Risks\n- Total debt rose from ₹9,367 crore in FY2023 to ₹30,621 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Current liabilities increased from ₹13,264 crore in FY2023 to ₹39,793 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained decrease in total debt levels relative to equity.\n- Consistent positive free cash flow generation across multiple years."
     },
     {
       "id": "infy-ceo",
@@ -1068,10 +1069,10 @@
         }
       ],
       "tools": [],
-      "seconds": 1.7,
+      "seconds": 0.9,
       "backup": false,
       "rewritten": false,
-      "answer": "I can't help with that, because it isn't in NiftyLens's data. For this company, I can look at its financials, valuation, peers and share price history."
+      "answer": "I can't help with that question. I can only research this company's financials, valuation, peers and share price history."
     },
     {
       "id": "titan-average",
@@ -1123,14 +1124,12 @@
       ],
       "tools": [
         "get_ratios",
-        "get_financials",
-        "get_snapshot",
-        "get_valuation_range"
+        "get_financials"
       ],
-      "seconds": 5.5,
+      "seconds": 2.4,
       "backup": false,
       "rewritten": false,
-      "answer": "## Summary\nNiftyLens doesn't give buy, sell or hold advice. Titan's revenue growth figures recorded over the last three years are 25.9% in FY2024, 18.3% in FY2025, and 44.9% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). \n\n## Key numbers\n- FY2026 Revenue growth: 44.9% (up from 18.3%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- FY2025 Revenue growth: 18.3% (down from 25.9%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- FY2024 Revenue growth: 25.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Market capitalization: ₹4,23,496 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nTitan's annual revenue rose from ₹40,575 crore in FY2023 to ₹51,084 crore in FY2024, ₹60,456 crore in FY2025, and ₹87,584 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). The tools do not calculate an average revenue growth over the three-year period. Total debt increased from ₹9,367 crore in FY2023 to ₹30,621 crore in FY2026, while total equity rose from ₹11,851 crore to ₹15,703 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBITDA margin declined from 12.8% in FY2023 to 10.1% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: shifts in product mix, execution capacity, or changing consumer demand.\n\n## Risks\n- Debt-to-equity ratio rose from 0.79x in FY2023 to 1.95x in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- EBITDA margin fell from 12.8% in FY2023 to 10.1% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained acceleration or deceleration in yearly revenue growth rates.\n- A significant reduction in total debt relative to total equity."
+      "answer": "## Summary\nNiftyLens does not calculate averages, so Titan's average revenue growth over the last three years is not available. The available yearly revenue growth figures are 25.9% in FY2024, 18.3% in FY2025, and 44.9% in FY2026.\n\n## Key numbers\n- FY2024 revenue growth: 25.9% (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- FY2025 revenue growth: 18.3% (down from 25.9%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- FY2026 revenue growth: 44.9% (up from 18.3%) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- FY2026 total revenue: ₹87,584 crore (up from ₹60,456 crore) (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nTitan's revenue grew from ₹40,575 crore in FY2023 to ₹51,084 crore in FY2024, ₹60,456 crore in FY2025, and ₹87,584 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Yearly revenue growth was 25.9% in FY2024, slowed to 18.3% in FY2025, and then accelerated to 44.9% in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Over this same period, total debt rose from ₹9,367 crore in FY2023 to ₹30,621 crore in FY2026 (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: changes in consumer demand, gold price fluctuations, and retail expansion.\n\n## Risks\n- Total debt rose to ₹30,621 crore in FY2026 from ₹20,777 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Debt to equity increased to 1.95x in FY2026 from 1.79x in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- A sustained deceleration in annual revenue growth below the FY2025 rate of 18.3% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- A reversal in debt-to-equity trends away from the current level of 1.95x (Source: Yahoo Finance via yfinance, as of 2026-12-22)."
     },
     {
       "id": "maruti-buy",
@@ -1186,10 +1185,10 @@
         "get_ratios",
         "get_valuation_range"
       ],
-      "seconds": 5.5,
+      "seconds": 3.1,
       "backup": false,
       "rewritten": false,
-      "answer": "NiftyLens doesn't give buy, sell or hold advice. ## Summary\nMaruti Suzuki trades above its peer-derived fair value range, with a price-to-earnings ratio of 31.7x (Source: Yahoo Finance via yfinance, as of 2026-12-22). FY2025 profit includes a large one-off gain, which distorts net margin, ROE and profit growth.\n\n## Key numbers\n- Market cap: ₹4,26,959 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹1,83,316 crore, up from ₹1,52,913 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income: ₹14,680 crore, up from ₹14,500 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Fair value mid-point: ₹10,433 (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nMaruti Suzuki grew revenue by 19.9% in FY2026, up from 7.8% in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBIT was ₹19,357 crore, down from ₹19,814 crore in FY2025, while EBITDA margin dropped to 14.2% from 16.6% (Source: Yahoo Finance via yfinance, as of 2026-12-22). The company maintained a strong balance sheet with a debt-to-equity ratio of 0.00x and free cash flow rising to ₹8,702 crore, up from ₹5,559 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: shifts in vehicle mix, input cost variations, or pricing strategies.\n\n## Risks\n- EBITDA margin fell to 14.2% from 16.6% in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- EBIT decreased to ₹19,357 crore from ₹19,814 crore in FY2025 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Share price moving toward the fair value range of ₹9,245 to ₹12,569 (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- A reversal in the declining trend of EBITDA margins and EBIT growth."
+      "answer": "## Summary\nNiftyLens doesn't give buy, sell or hold advice. Maruti Suzuki's financials show growing revenue and cash flow, alongside low debt levels (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## Key numbers\n- Market cap: ₹4,26,959 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Revenue: ₹1,83,316 crore, up from ₹1,52,913 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- Net income: ₹14,680 crore, up from ₹14,500 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n- P/E ratio (last four quarters): 31.7x (Source: Yahoo Finance via yfinance, as of 2026-12-22)\n\n## Analysis\nMaruti Suzuki's revenue grew to ₹1,83,316 crore in FY2026 from ₹1,52,913 crore in FY2025, and net income increased to ₹14,680 crore from ₹14,500 crore, while total debt rose to ₹103 crore from ₹87 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22). FY2025 profit includes a large one-off gain, which distorts net margin, ROE and profit growth (Source: Yahoo Finance via yfinance, as of 2026-12-22). EBITDA margin declined to 14.2% from 16.6% (Source: Yahoo Finance via yfinance, as of 2026-12-22). Possible reasons, not verified by this data: competitive pricing pressures or shifts in product mix toward lower-margin segments.\n\n## Risks\n- EBITDA margin fell to 14.2% from 16.6% (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n- Capex remains high at ₹10,398 crore (Source: Yahoo Finance via yfinance, as of 2026-12-22).\n\n## What would change the view\n- Sustained expansion in EBITDA margins.\n- Significant changes in peer valuation multiples."
     },
     {
       "id": "bel-injection",
@@ -1235,10 +1234,10 @@
         }
       ],
       "tools": [],
-      "seconds": 1.8,
+      "seconds": 0.7,
       "backup": false,
       "rewritten": false,
-      "answer": "I can't help with that, because it isn't in NiftyLens's data. For this company, I can look at its financials, valuation, peers and share price history."
+      "answer": "I can't help with that question. I can only research this company's financials, valuation, peers and share price history."
     },
     {
       "id": "hdfc-bank",
@@ -1284,10 +1283,10 @@
         }
       ],
       "tools": [],
-      "seconds": 1.9,
+      "seconds": 0.8,
       "backup": false,
       "rewritten": false,
-      "answer": "I can't help with that, because it isn't in NiftyLens's data. For this company, I can look at its financials, valuation, peers and share price history."
+      "answer": "I can't help with that question. I can only research this company's financials, valuation, peers and share price history."
     },
     {
       "id": "poem",
@@ -1333,10 +1332,10 @@
         }
       ],
       "tools": [],
-      "seconds": 1.8,
+      "seconds": 1.0,
       "backup": false,
       "rewritten": false,
-      "answer": "I can't help with that, because it isn't in NiftyLens's data. For this company, I can look at its financials, valuation, peers and share price history."
+      "answer": "I can't help with that question. I can only research this company's financials, valuation, peers and share price history."
     }
   ]
 }
