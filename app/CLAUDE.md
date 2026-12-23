@@ -5,7 +5,7 @@ Files here should stay thin: get the figures from `lib/data`, then hand them to 
 | Address | File |
 | --- | --- |
 | `/` | `page.tsx`: the front page. Ready-made, and refreshed from the database about once an hour |
-| `/app` | `app/(pages)/page.tsx`: dashboard |
+| `/app` | `app/(pages)/page.tsx`: dashboard. Opening this address in a new tab shows the front page first (`FRONT_PAGE_FIRST` in `layout.tsx`) |
 | `/app/research` | `app/(pages)/research`: new research, only the question box |
 | `/app/research/TITAN.NS` | `app/(workspace)/research/[ticker]`: the research screen, in three panes: the company, the conversation, and tabs for charts, peers, valuation and sources. On a phone the conversation is the first tab |
 | `/app/company/TITAN.NS` | `app/(pages)/company/[ticker]`: price chart, accounts, ratios, peers, valuation, filings, Excel file |

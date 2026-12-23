@@ -21,12 +21,19 @@ export const metadata: Metadata = {
 // Runs before the page is drawn, so a sidebar you collapsed doesn't flash open.
 const REMEMBER_SIDEBAR = `try{if(localStorage.getItem("sidebar")==="closed")document.documentElement.dataset.sidebar="closed"}catch{}`;
 
+// A visit starts on the front page. Browsers remember "/app" and offer it when you type
+// the address, so a new tab opened there is sent to the front page first. Links from our
+// own pages, refreshing, and links to one company or page are left alone.
+const FRONT_PAGE_FIRST = `try{var first=!sessionStorage.getItem("arrived");sessionStorage.setItem("arrived","1");
+if(first&&location.pathname==="/app"&&!document.referrer.startsWith(location.origin+"/")){document.documentElement.style.visibility="hidden";location.replace("/")}}catch{}`;
+
 // The short loading screen on the front page (see components/landing/Boot.tsx). It shows
 // once per visit, for at most 1.8 seconds. Any click or key skips it, and people who
-// ask their device for less motion never see it.
+// ask their device for less motion never see it. It waits for the whole click, not just
+// the press: on a phone, going away at the press let the same tap hit the button below.
 const BOOT = `try{if(location.pathname==="/"&&!sessionStorage.getItem("booted")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
-sessionStorage.setItem("booted","1");var d=document.documentElement,end=function(){delete d.dataset.boot;removeEventListener("pointerdown",end);removeEventListener("keydown",end)};
-d.dataset.boot="on";addEventListener("pointerdown",end);addEventListener("keydown",end);setTimeout(end,1800)}}catch{}`;
+sessionStorage.setItem("booted","1");var d=document.documentElement,end=function(){delete d.dataset.boot;removeEventListener("click",end);removeEventListener("keydown",end)};
+d.dataset.boot="on";addEventListener("click",end);addEventListener("keydown",end);setTimeout(end,1800)}}catch{}`;
 
 // Wraps every page. The app's sidebar and top bar are in app/app/layout.tsx.
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -39,7 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <link rel="preload" as="font" type="font/woff2" href={HEADLINE_FONT} crossOrigin="" />
-        <script dangerouslySetInnerHTML={{ __html: `${REMEMBER_SIDEBAR}${BOOT}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `${FRONT_PAGE_FIRST}${REMEMBER_SIDEBAR}${BOOT}` }} />
       </head>
       <body>
         {/* Only appears when you press Tab, so keyboard users can jump past the menu. */}
