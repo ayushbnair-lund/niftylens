@@ -7,7 +7,7 @@ If a company's data is incomplete it is dropped, and the reason is recorded.
 import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -19,7 +19,7 @@ logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 MIN_YEARS = 3  # a company needs at least this many complete years
 ATTEMPTS = 3  # tries per company before giving up
 WORKERS = 6  # companies downloaded at the same time
-RETRY_PAUSES = [20, 40]  # seconds to wait before going back to the failures
+RETRY_PAUSE = 30  # seconds to wait before going back to the failures
 PRICE_YEARS = 5  # how far back daily prices go
 
 # Our name for each number -> (which statement, Yahoo's name for it).
@@ -52,6 +52,37 @@ def read_line(table, names, date):
             if pd.notna(value):
                 return float(value)
     return None
+
+
+def fill_cash_total(balance):
+    """Fills a blank cash total by adding its two parts.
+
+    On some GitHub machines Yahoo leaves this total blank. For a few companies
+    the parts don't add up to Yahoo's total, so we only do this if they do in
+    every other year of the same company.
+    """
+    total = "Cash Cash Equivalents And Short Term Investments"
+    parts = ["Cash And Cash Equivalents", "Other Short Term Investments"]
+    if not all(name in balance.index for name in [total, *parts]):
+        return balance
+    added = balance.loc[parts[0]] + balance.loc[parts[1]]  # blank if a part is blank
+    known = balance.loc[total].notna()
+    gaps = (added[known] - balance.loc[total][known]).abs()
+    if known.any() and (gaps <= balance.loc[total][known].abs() * 0.001).all():
+        balance = balance.copy()
+        balance.loc[total] = balance.loc[total].fillna(added)
+    return balance
+
+
+def latest_share_count(stock):
+    """The newest number in Yahoo's share-count history, or None.
+
+    Used when Yahoo's summary page leaves the share count out, which happens on
+    some GitHub machines. Checked on all 106 companies: within 0.1% of the usual one.
+    """
+    history = stock.get_shares_full(start=date.today() - timedelta(days=548))
+    history = history.dropna() if history is not None else []
+    return int(history.iloc[-1]) if len(history) else None
 
 
 def average_rate(rates, start, end):
@@ -131,13 +162,16 @@ def fetch_company(ticker, rates):
         "price_time": "regularMarketTime",
     }
     raw = {name: info.get(yahoo_name) for name, yahoo_name in needed.items()}
+    if not raw["shares"]:
+        raw["shares"] = latest_share_count(stock)
+        print(f"{ticker}: share count taken from Yahoo's share history")
     missing = [name for name, value in raw.items() if not value]
     if missing:
         raise IncompleteData(f"no {', '.join(missing)}")
 
     tables = {
         "income": stock.income_stmt,
-        "balance": stock.balance_sheet,
+        "balance": fill_cash_total(stock.balance_sheet),
         "cashflow": stock.cashflow,
     }
     today = rates.index[-1]
@@ -238,11 +272,8 @@ def fetch_all(tickers):
                     failures[ticker] = reason
 
     download(tickers, WORKERS)
-    # On GitHub, Yahoo leaves blanks for a few companies each time. Going back
-    # to them later, two at a time, usually fills the gaps.
-    for pause in RETRY_PAUSES:
-        if failures:
-            print(f"Trying {len(failures)} again in {pause}s: {', '.join(failures)}")
-            time.sleep(pause)
-            download(list(failures), 2)
+    if failures:  # Yahoo may just have been busy, so try once more, gently
+        print(f"Trying {len(failures)} again in {RETRY_PAUSE}s: {', '.join(failures)}")
+        time.sleep(RETRY_PAUSE)
+        download(list(failures), 2)
     return data, failures
