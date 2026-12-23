@@ -4,7 +4,7 @@ An AI agent that researches Indian stocks. You search for an NSE-listed company 
 
 **Live site: [niftylens-lilac.vercel.app](https://niftylens-lilac.vercel.app)**
 
-![The front page, with mountains drawn from real share prices](docs/images/home.png)
+![The front page, with a rupee coin made of gold dust](docs/images/home.png)
 
 ![The agent's steps and its note on whether Titan is expensive](docs/images/research.png)
 
@@ -54,7 +54,7 @@ Yahoo Finance often blocks or limits cloud servers, so data is downloaded on a s
 | Part | Built with |
 | --- | --- |
 | Website | Next.js, TypeScript, Tailwind CSS, Recharts, hosted on Vercel |
-| Front page | Three.js for the mountains, which are drawn from real share prices, and GSAP for the scrolling |
+| Front page | Three.js for the gold coin that bursts into mountains drawn from real share prices, and GSAP for the scrolling |
 | Agent | Vercel AI SDK with Google Gemini, plus a backup model |
 | Database | Neon Postgres |
 | Data pipeline | Python, pandas, yfinance and pypdf, run by GitHub Actions |

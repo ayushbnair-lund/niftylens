@@ -4,7 +4,7 @@ One folder per part of the site. `docs/UI_SPEC.md` is the full design brief and 
 
 | Folder | What it is |
 | --- | --- |
-| `landing/` | The front page. `Terrain.tsx` draws the 3D mountains: each ridge is one company's real share price. `usePlayer.ts` plays a saved run like a video. `HowItWorks.tsx` builds up as you scroll |
+| `landing/` | The front page. `GoldDust.tsx` is the opening: gold dust becomes a ₹ coin, and scrolling bursts it into mountains, where each ridge is one company's real share price. `coin.ts` works out where each speck goes. The words and card that move with it are in `app/globals.css` ("The front page's opening"). `usePlayer.ts` plays a saved run like a video. `HowItWorks.tsx` builds up as you scroll |
 | `home/` | The dashboard: question box, suggested questions, market map (`MarketMap.tsx`), recent research |
 | `research/` | The research screen. `Workspace.tsx` holds it together, `ask.ts` talks to the agent |
 | `company/` | A company's profile: its tabs, yearly statements, filings |
@@ -17,9 +17,9 @@ One folder per part of the site. `docs/UI_SPEC.md` is the full design brief and 
 **A page's folder may only use `shared/`, `charts/`, `shell/` and itself.** So a change to one page can't break another. `npm run check` enforces it. If two pages need the same thing, move it to `shared/`.
 
 ## Look and wording
-- Matches Ayush's portfolio (ayush-nair-portfolio.vercel.app): near-black #08090A, one orange #FF6B35, Cabinet Grotesk headlines, Geist text, Geist Mono for numbers. Colours are at the top of `app/globals.css`.
+- Gold on black: near-black #080806 with slightly warm greys, one yellow gold #FFC629, Cabinet Grotesk headlines, Geist text, Geist Mono for numbers. Colours are at the top of `app/globals.css`.
 - Green and red mean gains, losses, pass and fail, and nothing else.
-- Orange is only for things that are live, clickable or data. Chart shapes use a slightly darker orange (#EC6A2C). Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
+- Gold is only for things that are live, clickable or data, plus the front page's show. Chart shapes use a slightly darker gold (#E3AA1F). Text on gold is black. Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
 - Never show how many companies are covered, or an index name. A company outside the coverage gets `shared/NotCovered.tsx` on a page, or the `notCovered` sentence in a search box, always with similar companies to try.
 - "Download as PDF" via print styles.
 - A footer disclaimer on every page: "Educational project. Not investment advice."

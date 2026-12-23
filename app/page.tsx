@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { DitherRidges } from "@/components/shared/DitherRidges";
 import { Boot } from "@/components/landing/Boot";
 import { Features } from "@/components/landing/Features";
@@ -21,8 +21,10 @@ import type { SavedRun } from "@/lib/types";
 // The front page ("/"): the show. The tool itself starts at /app. Every number here
 // comes from the database, a saved run or the test results.
 
+const HEADLINE = "Equity research, done by an agent. Every number sourced.";
+
 const bigButton =
-  "inline-flex items-center gap-2 rounded-full bg-accent font-semibold text-black transition hover:brightness-110 active:scale-[0.98]";
+  "sheen inline-flex items-center gap-2 rounded-full bg-accent font-semibold text-black transition hover:brightness-110 active:scale-[0.98]";
 
 export default async function HomePage() {
   const { featured, date, tape, run, latest, overview, dcf, ridges, hills, search } = await getLanding();
@@ -40,42 +42,59 @@ export default async function HomePage() {
       <SmoothScroll />
       <Boot />
 
-      <div className="relative flex min-h-dvh flex-col overflow-clip">
-        <HeroScene ridges={ridges} hills={hills} />
-        {/* Darkens the left and the bottom, so the words are easy to read. */}
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,#08090ad9_15%,transparent_60%),linear-gradient(0deg,#08090a_2%,transparent_30%)]" />
+      {/* The opening. The coin stays put while you scroll, bursts, and lands as mountains.
+          How the words and the card move with it is in app/globals.css. */}
+      <div id="hero" className="hero">
+        <div className="hero-view relative flex min-h-dvh flex-col overflow-clip">
+          <HeroScene ridges={ridges} hills={hills} />
+          {/* Darkens the left and the bottom, so the words are easy to read. */}
+          <div aria-hidden="true" className="hero-shade pointer-events-none absolute inset-0" />
 
-        <header className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
-          <span className="headline text-xl">NiftyLens</span>
-          <nav aria-label="Main" className="flex items-center gap-6 text-sm">
-            <Link href="/app/methodology" className="hidden text-muted transition-colors hover:text-foreground sm:block">Methodology</Link>
-            <Link href="/app/evals" className="hidden text-muted transition-colors hover:text-foreground sm:block">Evals</Link>
-            <Link href="/app" className="rounded-full border border-line-strong bg-background/70 px-4 py-2 transition-colors hover:border-faint">Launch the agent</Link>
-          </nav>
-        </header>
+          <header className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-5 sm:px-8">
+            <span className="headline text-xl">NiftyLens</span>
+            <nav aria-label="Main" className="flex items-center gap-6 text-sm">
+              <Link href="/app/methodology" className="hidden text-muted transition-colors hover:text-foreground sm:block">Methodology</Link>
+              <Link href="/app/evals" className="hidden text-muted transition-colors hover:text-foreground sm:block">Evals</Link>
+              <Link href="/app" className="rounded-full border border-line-strong bg-background/70 px-4 py-2 transition-colors hover:border-faint">Launch the agent</Link>
+            </nav>
+          </header>
 
-        <main id="main" className="relative mx-auto grid w-full max-w-7xl flex-1 content-center items-center gap-x-12 gap-y-10 px-5 pb-8 pt-6 sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_25rem]">
-          <div>
-            <h1 className="max-w-[17ch] text-[2.75rem] leading-[0.98] sm:text-6xl xl:text-7xl">Equity research, done by an agent. Every number sourced.</h1>
-            <p className="mt-6 max-w-[42ch] text-pretty text-lg leading-7 text-muted">
-              Search for a company and ask a question. The agent looks up the figures and filings, then writes a short note.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-2 text-[15px] sm:gap-3 sm:text-base">
-              <Link href="/app" className={`${bigButton} px-4 py-3.5 sm:px-6`}>
-                Launch the agent
-                <ArrowRight aria-hidden="true" className="size-[18px]" />
-              </Link>
-              <a href="#watch" className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-background/70 px-4 py-3.5 sm:px-6 transition-colors hover:border-faint">
-                Watch it think
-                <ArrowDown aria-hidden="true" className="size-[18px]" />
-              </a>
+          <main id="main" className="hero-stage relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-x-12 gap-y-10 px-5 pb-8 pt-6 sm:px-8 sm:py-10">
+            <div className="hero-words">
+              <h1 className="max-w-[17ch] text-[2.5rem] leading-[0.98] sm:text-6xl lg:text-[3.25rem] xl:text-7xl">
+                {/* Each word rises in glowing, then cools. */}
+                {HEADLINE.split(" ").map((word, index) => (
+                  <Fragment key={index}>
+                    <span className="molten" style={{ "--word": index } as React.CSSProperties}>{word}</span>{" "}
+                  </Fragment>
+                ))}
+              </h1>
+              <p className="mt-5 max-w-[42ch] sm:mt-6 text-pretty leading-6 text-muted sm:text-lg sm:leading-7">
+                Search for a company and ask a question. The agent looks up the figures and filings, then writes a short note.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-2 text-[15px] max-[379px]:text-sm sm:mt-8 sm:gap-3 sm:text-base">
+                <Link href="/app" className={`${bigButton} px-4 py-3.5 max-[379px]:px-3.5 sm:px-6`}>
+                  Launch the agent
+                  <ArrowRight aria-hidden="true" className="size-[18px]" />
+                </Link>
+                <a href="#watch" className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-background/70 px-4 py-3.5 max-[379px]:px-3.5 sm:px-6 transition-colors hover:border-faint">
+                  Watch it think
+                  <ArrowDown aria-hidden="true" className="size-[18px]" />
+                </a>
+              </div>
             </div>
+            <div className="hero-land">
+              <div className="hero-caption">
+                <h2 className="headline max-w-[12ch] text-balance text-4xl leading-none [text-shadow:0_0_28px_#080806] sm:text-6xl">Every ridge is a real share price</h2>
+                <p className="mt-4 max-w-[36ch] text-pretty text-muted [text-shadow:0_0_12px_#080806] sm:text-lg">Each one is a company&apos;s last two years, from the same data the agent uses.</p>
+              </div>
+              {run && <MiniRun ticker={featured.ticker} run={withoutOutputs(run)} />}
+            </div>
+          </main>
+          <div className="relative">
+            <TickerTape quotes={tape} day={date} />
           </div>
-          {run && <MiniRun ticker={featured.ticker} run={withoutOutputs(run)} />}
-        </main>
-        <div className="relative">
-          <TickerTape quotes={tape} day={date} />
-        </div>
+      </div>
       </div>
 
       <section aria-labelledby="ask-title" className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-32">
@@ -124,7 +143,7 @@ export default async function HomePage() {
       <section aria-labelledby="start-title" className="relative overflow-clip">
         <DitherRidges hills={hills} className="absolute inset-x-0 bottom-0 h-3/5 w-full" />
         <div className="relative mx-auto max-w-7xl px-5 pb-56 pt-24 text-center sm:px-8 sm:pb-72 lg:pt-32">
-          <h2 id="start-title" className="headline text-balance text-5xl [text-shadow:0_0_28px_#08090a] sm:text-7xl">Pick a company. Ask a question.</h2>
+          <h2 id="start-title" className="headline text-balance text-5xl [text-shadow:0_0_28px_#080806] sm:text-7xl">Pick a company. Ask a question.</h2>
           <Link href="/app" className={`${bigButton} mt-10 px-9 py-5 text-lg sm:text-xl`}>
             Launch the agent
             <ArrowRight aria-hidden="true" className="size-5" />

@@ -43,7 +43,7 @@ export default function DashboardPage(props: PageProps<"/app">) {
           </Suspense>
         </div>
         <div className="relative mx-auto max-w-2xl text-center">
-          <h1 className="text-balance text-4xl [text-shadow:0_0_12px_#08090a,0_0_28px_#08090a] sm:text-5xl">What do you want to know?</h1>
+          <h1 className="text-balance text-4xl [text-shadow:0_0_12px_#080806,0_0_28px_#080806] sm:text-5xl">What do you want to know?</h1>
           <div className="mt-8 min-h-28 text-left">
             <Suspense fallback={<div className="h-[3.75rem] rounded-full bg-surface" />}>
               <Ask {...props} />

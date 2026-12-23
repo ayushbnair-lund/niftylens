@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
-/* The site is always dark. The colours, corners and headline font are the same as
-   on ayush-nair-portfolio.vercel.app. Change one here and it changes everywhere. */
+/* The site is always dark: gold on black, with greys that lean slightly warm so they
+   sit well beside the gold. Change a colour here and it changes everywhere. */
 :root {
-  --background: #08090a;
-  --raise: #0e1012; /* the sidebar and panels */
-  --surface: #131518; /* boxes you type in, rows you point at */
-  --surface-2: #1c2025; /* the row or tab you picked */
-  --foreground: #eef0f2;
-  --muted: #a4a9b2;
-  --faint: #7f858f; /* the quietest text that is still easy to read */
-  --line: #202327;
-  --line-strong: #34383e;
-  --accent: #ff6b35; /* only for things that are live, clickable or data */
-  --chart: #ec6a2c; /* the accent, a touch darker, so chart shapes don't glare */
+  --background: #080806;
+  --raise: #0f0e0b; /* the sidebar and panels */
+  --surface: #16140f; /* boxes you type in, rows you point at */
+  --surface-2: #211f17; /* the row or tab you picked */
+  --foreground: #f4f1e8;
+  --muted: #aca798;
+  --faint: #8d8877; /* the quietest text that is still easy to read */
+  --line: #26231a;
+  --line-strong: #3d392c;
+  --accent: #ffc629; /* only for things that are live, clickable or data */
+  --chart: #e3aa1f; /* the accent, a touch darker, so chart shapes don't glare */
   /* Gains, losses, and pass or fail. Never for anything else. Colour-blind people can
      tell this pair apart, and a sign or word always says the same thing. */
   --up: #36b78a;
@@ -22,7 +22,7 @@
   /* The market map: darker, so white text is easy to read on top. */
   --map-up: #12865f;
   --map-down: #9c2433;
-  --map-dear: #a8481c;
+  --map-dear: #8a6300;
   --map-cheap: #566476;
   --font-display: "Cabinet Grotesk", var(--font-geist-sans), sans-serif;
 }
@@ -135,6 +135,107 @@ h1,
   from { opacity: 0; }
 }
 
+/* The front page's opening. GoldDust.tsx sets --flight as you scroll through it: 0 is the
+   coin, 1 is the mountains. The words leave as it bursts, and the card rises as it lands.
+   People who ask for less motion, and browsers without 3D (data-flat), get one plain
+   screen with the words and the card side by side. */
+.hero-shade {
+  background: linear-gradient(90deg, #080806d9 15%, transparent 60%), linear-gradient(0deg, var(--background) 2%, transparent 30%);
+}
+.hero-stage {
+  align-content: center;
+}
+.hero-caption {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .hero-stage {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero:not([data-flat]) {
+    --flight: 0;
+    height: 280dvh;
+    & .hero-view {
+      position: sticky;
+      top: 0;
+    }
+    & .hero-shade {
+      background: linear-gradient(0deg, var(--background) 3%, transparent 22%);
+    }
+    & .hero-stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .hero-words {
+      --away: clamp(0, var(--flight) * 3.4, 1);
+      opacity: calc(1 - var(--away));
+      transform: translateY(calc(var(--away) * -5rem));
+    }
+    &[data-scene="land"] .hero-words {
+      visibility: hidden; /* so nobody clicks or tabs to a button they can't see */
+    }
+    & .hero-caption {
+      display: block;
+    }
+    & .hero-land {
+      --landed: clamp(0, (var(--flight) - 0.45) * 3.4, 1);
+      position: absolute;
+      inset: 0;
+      display: grid;
+      gap: 2rem 3rem;
+      align-content: space-between;
+      padding: inherit;
+      opacity: var(--landed);
+      transform: translateY(calc((1 - var(--landed)) * 100dvh));
+    }
+  }
+  @media (max-width: 1023px) {
+    .hero:not([data-flat]) .hero-stage {
+      align-content: end; /* the coin is above the words */
+    }
+  }
+  @media (min-width: 1024px) {
+    .hero:not([data-flat]) .hero-land {
+      grid-template-columns: minmax(0, 1fr) 25rem;
+      align-content: start; /* in the sky, clear of the mountains */
+      align-items: start;
+    }
+  }
+
+  /* The headline comes out of the furnace: bright gold first, then it cools. It waits
+     for the loading screen to clear. */
+  .molten {
+    display: inline-block;
+    animation: molten 1.5s calc(var(--word) * 70ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  [data-boot] .molten {
+    animation-play-state: paused;
+  }
+
+  /* A light runs across the gold buttons when you point at them. */
+  .sheen {
+    position: relative;
+    overflow: clip;
+  }
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% 0;
+    width: 45%;
+    background: linear-gradient(90deg, transparent, #fffbe6cc, transparent);
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  .sheen:hover::after {
+    transform: translateX(380%) skewX(-20deg);
+    transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes molten {
+  from { opacity: 0; color: #fff3c4; transform: translateY(0.7em) rotate(4deg); }
+  45% { opacity: 1; color: var(--accent); }
+}
+
 /* The strip of share prices. It stops while you point at it or tab into it. */
 @media (prefers-reduced-motion: no-preference) {
   .tape {
@@ -175,7 +276,7 @@ h1,
 }
 
 /* A clear outline for people who move around with the keyboard. */
-/* Boxes you type in turn their border orange instead. */
+/* Boxes you type in turn their border gold instead. */
 :focus-visible:not(input, select) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -216,8 +317,8 @@ form[id] {
     --faint: #555555;
     --line: #cccccc;
     --line-strong: #cccccc;
-    --accent: #b34700;
-    --chart: #b34700;
+    --accent: #7a5700;
+    --chart: #7a5700;
     --up: #0f7a55;
     --down-text: #b3262d;
   }

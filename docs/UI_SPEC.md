@@ -11,9 +11,9 @@ Read this together with CLAUDE.md. CLAUDE.md covers the data, agent and rules. T
 6. Performance and accessibility. Landing page LCP under 2.5s, app interactions under 100ms. Respect `prefers-reduced-motion` with a static fallback for every animation. Full keyboard navigation.
 
 ## Visual language (shared)
-- Near-black background (#08090A), one burnt-orange accent (#FF6B2C range), and green/red only for gains, losses and pass/fail.
+- Near-black background (#080806), one yellow-gold accent (#FFC629), and green/red only for gains, losses and pass/fail.
 - Display font: a bold grotesk. Body: Inter or similar. Numbers and tickers: a monospace such as JetBrains Mono or IBM Plex Mono, with tabular figures.
-- Texture: subtle dithered or pixel-grid patterns and a terrain motif, matching ayush-nair-portfolio.vercel.app so the two feel like one body of work.
+- Texture: subtle dithered or pixel-grid patterns and a terrain motif, from ayush-nair-portfolio.vercel.app. The colour is now NiftyLens's own gold.
 - Motion: Framer Motion for UI and GSAP ScrollTrigger (or Framer scroll) for the landing page. Use Lenis smooth scroll on the landing page only.
 
 ---
@@ -25,7 +25,7 @@ A terminal-style loader: "Loading companies… Indexing filings… Agent ready."
 
 ### 1.2 Hero (full viewport)
 - Left: a large headline ("Equity research, done by an agent. Every number sourced."), a sub-line, a primary CTA "Launch the agent →" linking to `/app`, and a secondary CTA "Watch it think ↓".
-- Right or background: a WebGL scene (react-three-fiber), such as a dithered 3D terrain or a particle field shaped like a price chart, that reacts slightly to the cursor. A live mini agent card floats over it, replaying a real saved run (tool calls ticking in).
+- Right or background: a WebGL scene (react-three-fiber), a cloud of gold dust that forms a spinning ₹ coin and reacts to the cursor and clicks. The hero holds still while you scroll: the coin bursts and lands as mountains drawn from real share prices, and a live mini agent card rises over them, replaying a real saved run (tool calls ticking in).
 - Bottom edge: an infinite ticker-tape marquee of the largest companies with price and day change from the DB.
 
 ### 1.3 "Ask anything" strip

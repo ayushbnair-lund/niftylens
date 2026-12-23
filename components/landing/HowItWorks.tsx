@@ -6,6 +6,9 @@ import { Note } from "@/components/shared/Note";
 import { loadGsap } from "@/lib/browser/gsap";
 import type { SavedRun } from "@/lib/types";
 
+// The site's own colours (see app/globals.css). The animation library needs them written out.
+const [FAINT, MUTED, BRIGHT, LINE] = ["#8d8877", "#aca798", "#f4f1e8", "#26231a"];
+
 // How a note gets made, in four parts. On a wide screen the section holds still while
 // you scroll, and the diagram builds up. On a phone, and for people who ask their
 // device for less motion, it is simply all there.
@@ -38,14 +41,14 @@ export function HowItWorks({
           const [title, ...words] = part.querySelectorAll("h3, [data-words] p");
           const dot = all("dot", part);
           timeline
-            .fromTo(title, { color: "#7f858f" }, { color: "#eef0f2", duration: 0.2 }, index)
-            .fromTo(words, { color: "#7f858f" }, { color: "#a4a9b2", duration: 0.2 }, index)
+            .fromTo(title, { color: FAINT }, { color: BRIGHT, duration: 0.2 }, index)
+            .fromTo(words, { color: FAINT }, { color: MUTED, duration: 0.2 }, index)
             .fromTo(dot, { scale: 0.5 }, { scale: 1, duration: 0.2, ease: "back.out(3)" }, index)
             .fromTo(all("panel", part), { autoAlpha: 0, y: 28 }, { autoAlpha: 1, y: 0, duration: 0.3 }, index + 0.05)
             .fromTo(all("piece", part), { autoAlpha: 0, x: index === 0 ? -36 : 0 }, { autoAlpha: 1, x: 0, duration: 0.2, stagger: 0.1 }, index + 0.2);
           // The tools this run called light up, one after another.
           const called = all("called", part);
-          if (called.length) timeline.from(called, { color: "#7f858f", borderColor: "#202327", duration: 0.12, stagger: 0.14, ease: "none" }, index + 0.35);
+          if (called.length) timeline.from(called, { color: FAINT, borderColor: LINE, duration: 0.12, stagger: 0.14, ease: "none" }, index + 0.35);
           // The numbered sources pop into the note.
           const chips = part.querySelectorAll("article button");
           if (chips.length) timeline.from(chips, { scale: 0, duration: 0.18, stagger: 0.12, ease: "back.out(3)" }, index + 0.4);

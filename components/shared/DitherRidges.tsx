@@ -40,7 +40,7 @@ export function DitherRidges({ hills, className = "" }: { hills: number[][]; cla
             const depth = (y - top) / (down * 0.5);
             const shade = y === top ? 1 : (0.5 * near + 0.12) * (1 - depth);
             if (shade <= PATTERN[(y % 4) * 4 + (x % 4)]) continue;
-            pen!.fillStyle = y === top && layer === hills.length - 1 ? "#ff6b35" : `rgb(${[70, 78, 90].map((c) => Math.round(c * (0.45 + 0.55 * near))).join(" ")})`;
+            pen!.fillStyle = y === top && layer === hills.length - 1 ? "#ffc629" : `rgb(${[88, 80, 58].map((c) => Math.round(c * (0.45 + 0.55 * near))).join(" ")})`;
             pen!.fillRect(x, y, 1, 1);
           }
         }

@@ -8,7 +8,7 @@ import { usePlayer } from "@/components/landing/usePlayer";
 import { researchLink } from "@/lib/links";
 import type { SavedRun } from "@/lib/types";
 
-// The small card over the mountains: a real saved run, playing once.
+// The small card over the mountains of gold: a real saved run, playing once.
 
 export function MiniRun({ ticker, run }: { ticker: string; run: SavedRun }) {
   const box = useRef<HTMLElement>(null);
@@ -19,7 +19,7 @@ export function MiniRun({ ticker, run }: { ticker: string; run: SavedRun }) {
     <section
       ref={box}
       aria-label={`A saved run: ${run.question}`}
-      className="w-full rounded-xl border border-line-strong bg-raise/95 shadow-2xl shadow-black"
+      className="w-full rounded-xl border border-line-strong bg-raise shadow-2xl shadow-black"
     >
       <h2 className="border-b border-line px-4 py-3 text-[15px] font-medium">{run.question}</h2>
       <ol className="space-y-3 px-4 py-4">
