@@ -127,7 +127,7 @@ npm run dev
 | `python pipeline/run.py --show TITAN` | Prints one company in full, without saving |
 | `python -m pytest pipeline evals` | Tests the formulas and the scoring |
 | `python pipeline/documents.py --only TITAN` | Reads one company's documents and prints a sample, without saving |
-| `npm test` | Tests the number and page check |
+| `npm run check` | Checks everything at once: types, code style and all the tests |
 | `python evals/run_evals.py --site http://localhost:3000` | Asks your own copy all 32 questions. Replaces the saved results |
 
 To update the data every day, add `DATABASE_URL` as a secret in your GitHub repo's Actions settings. The schedules are in `.github/workflows/`.
@@ -136,11 +136,17 @@ To update the data every day, add `DATABASE_URL` as a secret in your GitHub repo
 
 | Folder | What it holds |
 | --- | --- |
-| `app/`, `components/` | Website pages, API routes and page parts |
-| `lib/` | The agent's tools, instructions, AI models and number check |
+| `app/` | Website pages, their addresses and the API |
+| `components/` | What visitors see: one folder per page, plus `shared/`, `charts/` and `shell/` |
+| `lib/agent/` | The agent: instructions, tools, AI models and number check |
+| `lib/data/` | Reads the database for the pages, and builds the Excel file |
+| `lib/browser/` | Small helpers that run on the visitor's device |
 | `pipeline/` | Data download, formulas and their tests |
 | `evals/` | Test questions and the scoring script |
 | `data/` | The latest eval results |
+| `docs/` | The design brief, what was built when, and pictures |
+
+Each main folder has a `CLAUDE.md` that explains its files and rules.
 
 ---
 
