@@ -15,7 +15,7 @@ AI models are good at explaining numbers and bad at remembering or calculating t
 - **Python calculates every figure in advance.** The AI only picks what to look up, and explains it.
 - **Code checks every note.** If a number or a cited page isn't in what the agent looked up, the note is rewritten or not shown as finished.
 - **You can see each step.** The page shows what the agent looked up, what came back and how long it took. Click any source number in a note to see where the figure came from.
-- **It is tested in public.** The agent passed all 32 test questions in its last full run, on 23 December 2026. More have been added since, for smaller companies and insurers. Its answers vary a little from run to run, so expect some runs to score lower. The [Evals page](https://niftylens-lilac.vercel.app/app/evals) shows every answer and every step.
+- **It is tested in public.** The [Evals page](https://niftylens-lilac.vercel.app/app/evals) shows the latest score, with every answer and every step. Answers vary a little from run to run, so the score can too.
 
 ## What it can do
 
@@ -69,7 +69,7 @@ The [Methodology page](https://niftylens-lilac.vercel.app/app/methodology) expla
 - **Data:** revenue and net income for Titan, TCS and Asian Paints were compared with Screener over 4 years. 23 of 24 figures were within 2%. The other was 2.1% lower, because Screener's net profit includes minority interest and this project's doesn't. Every company also passes automatic checks before it appears: complete accounts, a balance sheet that adds up, and a share count that fits.
 - **Formulas:** each one has unit tests, which run before every data update.
 
-![The Evals page, showing 32 of 32 passed](docs/images/evals.png)
+![The Evals page](docs/images/evals.png)
 
 ## Limitations
 

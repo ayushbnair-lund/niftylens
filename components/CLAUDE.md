@@ -21,11 +21,12 @@ One folder per part of the site. `docs/UI_SPEC.md` is the full design brief and 
 - Green and red mean gains, losses, pass and fail, and nothing else.
 - Gold is only for things that are live, clickable or data, plus the front page's show. Chart shapes use a slightly darker gold (#E3AA1F). Text on gold is black. Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
 - Never show how many companies are covered, or an index name. A company outside the coverage gets `shared/NotCovered.tsx` on a page, or the `notCovered` sentence in a search box, always with similar companies to try.
+- The number of test questions and the test score appear on the Evals page only, never on the front page, Methodology or in the README.
 - "Download as PDF" via print styles.
 - A footer disclaimer on every page: "Educational project. Not investment advice."
 
 ## Front page
-- The front page is the show and the app is the tool: big animation belongs on the front page only. Everything on it is real: prices, test scores, saved runs. Each animation has a still version for people who ask for less motion.
+- The front page is the show and the app is the tool: big animation belongs on the front page only. Everything on it is real: prices, test questions, saved runs. Each animation has a still version for people who ask for less motion.
 - `three` stays at 0.182: newer versions make `@react-three/fiber` print a warning in the browser.
 
 ## Research screen

@@ -22,7 +22,6 @@ export type EvalResult = {
 
 const latest = evalResults as { run_at: string; results: EvalResult[] };
 export const results = latest.results;
-export const passed = results.filter((result) => result.passed).length;
 
 const indianDay = (time: string) => new Date(time).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 export const runDay = indianDay(latest.run_at); // "2026-12-23"

@@ -3,15 +3,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CountUp } from "@/components/landing/CountUp";
 import { tools } from "@/lib/agent/tools";
-import { passed, results } from "@/lib/data/evals";
+import { results } from "@/lib/data/evals";
 
-// How the agent did in its tests. Any it failed are listed first.
+// A few of the agent's tests. Any it failed are listed first. The number of questions
+// and the score are shown on the Evals page only.
 
 const SHOWN = 5; // questions in the short table
 
 export function Proof({ date }: { date: string }) {
   const tiles: [ReactNode, string][] = [
-    [<span key="e"><CountUp value={passed} />/{results.length}</span>, "test questions passed"],
     [<CountUp key="t" value={Object.keys(tools).length} />, "tools the agent can pick from"],
     [date.replace(/ \d{4}$/, "").replace(/ (\w{3})\w*/, " $1"), "last data refresh"],
   ];
@@ -23,8 +23,8 @@ export function Proof({ date }: { date: string }) {
   return (
     <section aria-labelledby="proof-title" className="border-y border-line bg-raise">
       <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-28">
-        <h2 id="proof-title" className="headline text-balance text-4xl sm:text-5xl">Tested on {results.length} real questions</h2>
-        <dl className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-3">
+        <h2 id="proof-title" className="headline text-balance text-4xl sm:text-5xl">Tested on real questions</h2>
+        <dl className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2">
           {tiles.map(([value, label]) => (
             <div key={label} className="flex flex-col-reverse justify-end border-l border-line-strong pl-5">
               <dt className="mt-2 text-sm text-muted">{label}</dt>
@@ -60,7 +60,7 @@ export function Proof({ date }: { date: string }) {
           </tbody>
         </table>
         <Link href="/app/evals" className="mt-6 inline-flex items-center gap-1.5 text-accent underline-offset-4 hover:underline">
-          See all {results.length} questions and answers
+          See every question and answer
           <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       </div>

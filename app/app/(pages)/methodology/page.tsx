@@ -5,7 +5,6 @@ import { Suspense, type ReactNode } from "react";
 import { Architecture } from "@/components/methodology/Architecture";
 import { SideNav } from "@/components/methodology/SideNav";
 import { getPriceDate } from "@/lib/data/companies";
-import { passed, results } from "@/lib/data/evals";
 
 // "How it works" page ("/app/methodology"). The formulas here describe
 // pipeline/compute.py and pipeline/dcf.py. If you change one, change the other.
@@ -387,8 +386,7 @@ export default function MethodologyPage() {
             used.
           </p>
           <p>
-            The agent&apos;s answers are tested separately. It passed {passed} of {results.length}{" "}
-            test questions in the latest run.{" "}
+            The agent&apos;s answers are tested separately, on questions where the right answer is already known.{" "}
             <Link href="/app/evals" className="text-accent underline underline-offset-4">
               See every question and answer
             </Link>

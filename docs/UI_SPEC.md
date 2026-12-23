@@ -43,7 +43,7 @@ Each stage has one line of copy.
 A full-width replay of a real complete run (for example Titan vs peers): the step timeline on the left and the note writing itself on the right, with citations linking to sources. Add play/pause and 1x/2x controls, and a "Run this live →" button that opens it in the app.
 
 ### 1.6 Proof
-Animated count-up stat tiles: eval score (for example 23/24), tools the agent can pick from, and last data refresh. No company count. Below them, a mini evals table preview linking to the full evals page.
+Animated count-up stat tiles: tools the agent can pick from, and last data refresh. No company count, and no eval score or number of test questions: those are on the Evals page only. Below them, a mini evals table preview linking to the full evals page.
 
 ### 1.7 What you get
 Three to four feature cards with hover depth: sourced notes, peer valuation ranges, filing search with page citations, and a full methodology. Each card shows a small real UI snippet, not an icon.
