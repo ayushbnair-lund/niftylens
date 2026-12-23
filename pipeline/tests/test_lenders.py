@@ -49,6 +49,7 @@ def test_lender_fair_value_averages_pe_and_pb():
     value = compute.compute_lender_valuation(compute.compute_lender(bank()), peers)
     # Median P/E 20 x EPS 12 = 240. Median P/B 2 x book value 11 = 22. Average 131.
     assert value["fair_value_mid"] == pytest.approx(131)
+    assert {m["name"]: m["mid"] for m in value["by_method"]} == pytest.approx({"Peer P/E": 240, "Peer P/B": 22})
 
 
 def test_lender_accounts_must_be_in_rupees():

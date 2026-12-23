@@ -3,19 +3,23 @@ import { unmatchedCitations, unmatchedNumbers } from "@/lib/check";
 import { getDb } from "@/lib/db";
 import { backupModel, model } from "@/lib/model";
 import { systemPrompt } from "@/lib/prompt";
-import { RUNS_PER_DAY, cancelRun, findTodaysAnswer, finishRun, hashIp, isEvalRun, startRun } from "@/lib/runs";
+import {
+  RUNS_PER_DAY, cancelRun, findTodaysAnswer, finishRun, getSharedRun, hashIp, isEvalRun, shareCode, startRun,
+} from "@/lib/runs";
 import { summarize } from "@/lib/summary";
 import { documentLinks } from "@/lib/documents";
 import { tools } from "@/lib/tools";
-import type { AgentEvent, Step } from "@/lib/types";
+import type { AgentEvent, SavedRun, Step } from "@/lib/types";
 
-// Agent endpoint: POST /api/agent with { ticker, question }.
+// Agent endpoint: POST /api/agent with { ticker, question, after }. "after" lists the
+// share codes of earlier answers, when the question follows up on them.
 // Streams the agent's steps and note back as they happen, one JSON per line.
 
 export const maxDuration = 120; // seconds the server may spend on one question
 
 const MAX_STEPS = 8;
 const MAX_QUESTION_LENGTH = 300;
+const REMEMBERS = 3; // earlier answers a follow-up question can see
 const SECONDS_PER_MODEL = 55; // then give up and try the backup
 
 // Google's free tier may not be used to serve people in the EEA, Switzerland or
@@ -35,7 +39,6 @@ async function runModel(
   chosen: LanguageModel,
   prompt: string,
   send: (event: AgentEvent) => void,
-  showData: boolean, // also send the tools' full answers, for the evals
 ) {
   const steps: Step[] = [];
   const startedAt = new Map<string, number>();
@@ -76,14 +79,17 @@ async function runModel(
       step.ms = Date.now() - (startedAt.get(part.toolCallId) ?? Date.now());
       step.summary =
         part.type === "tool-result" ? summarize(part.toolName, part.output) : "Failed";
-      if (part.type === "tool-result") step.links = documentLinks(part.output);
+      if (part.type === "tool-result") {
+        step.links = documentLinks(part.output);
+        step.output = part.output;
+      }
       send({
         type: "result",
         id: step.id,
         summary: step.summary,
         ms: step.ms,
         links: step.links,
-        ...(showData && part.type === "tool-result" ? { output: part.output } : {}),
+        output: step.output,
       });
     } else if (part.type === "text-delta") {
       answer += part.text;
@@ -160,6 +166,9 @@ export async function POST(request: Request) {
   if (question.length > MAX_QUESTION_LENGTH) {
     return refuse(`Please keep questions under ${MAX_QUESTION_LENGTH} characters.`, 400);
   }
+  const after: string[] = Array.isArray(body?.after)
+    ? body.after.filter((code: unknown) => typeof code === "string").slice(-REMEMBERS)
+    : [];
   if (BLOCKED_COUNTRIES.has(request.headers.get("x-vercel-ip-country") ?? "")) {
     return refuse(
       "Live questions aren't available in your country, because of the terms of the free AI service this project uses. The saved example notes show what the agent does.",
@@ -172,17 +181,23 @@ export async function POST(request: Request) {
     where ticker = ${ticker} and cardinality(peer_group) > 0`;
   if (!company) return refuse("That company isn't covered.", 404);
 
+  // Earlier answers come from our own database, never from the browser, so nobody
+  // can slip in words or numbers the agent didn't write.
+  const earlier = (await Promise.all(after.map((code) => getSharedRun(ticker, code)))).filter(
+    (run): run is SavedRun => run !== undefined,
+  );
+
   // Reuse today's answer if there is one. It's free and doesn't use up a question.
   // The evals always need a fresh answer, and theirs aren't saved.
   const isEval = isEvalRun(request);
-  const saved = isEval ? undefined : await findTodaysAnswer(ticker, question);
+  const saved = isEval || earlier.length > 0 ? undefined : await findTodaysAnswer(ticker, question);
   let runId: string | null = null;
   if (!saved && !isEval) {
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-    runId = await startRun(ticker, question, hashIp(ip));
+    runId = await startRun(ticker, question, hashIp(ip), earlier.at(-1)?.share);
     if (!runId) {
       return refuse(
-        `You've used your ${RUNS_PER_DAY} questions for today. Please come back tomorrow, or read the saved example notes.`,
+        `You've used ${RUNS_PER_DAY} runs today. Come back tomorrow, or browse the companies and saved runs.`,
         429,
       );
     }
@@ -192,6 +207,13 @@ export async function POST(request: Request) {
   const prompt = [
     `Company: ${company.name} (${ticker})${company.kind === "lender" ? ", a bank or NBFC" : ""}`,
     `Data notes: ${company.notes.join(" ") || "none"}`,
+    ...(earlier.length > 0
+      ? [
+          "This question follows up on the conversation below. Answer only the new question. You may use a figure from an earlier answer, with its citation. Look up anything else.",
+          ...earlier.map((run) => `--- Earlier question: ${run.question}\nYour answer:\n${run.answer}`),
+          "--- End of the earlier conversation",
+        ]
+      : []),
     `Question: ${question}`,
   ].join("\n");
 
@@ -209,18 +231,19 @@ export async function POST(request: Request) {
       if (saved) {
         for (const step of saved.steps) send({ type: "step", step });
         send({ type: "text", text: saved.answer });
-        send({ type: "done", date: saved.date, reused: true });
+        send({ type: "done", date: saved.date, ms: saved.ms ?? 0, share: saved.share, reused: true });
       } else {
         const started = Date.now();
         try {
-          const run = await runModel(model, prompt, send, isEval).catch((error) => {
+          const run = await runModel(model, prompt, send).catch((error) => {
             console.error("Main model failed, trying the backup:", error?.message);
             send({ type: "restart" });
-            return runModel(backupModel, prompt, send, isEval);
+            return runModel(backupModel, prompt, send);
           });
-          if (runId) await finishRun(runId, { ...run, ms: Date.now() - started });
+          const ms = Date.now() - started;
+          if (runId) await finishRun(runId, { ...run, ms });
           const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-          send({ type: "done", date: today, reused: false });
+          send({ type: "done", date: today, ms, share: runId ? shareCode(runId) : undefined, reused: false });
         } catch (error) {
           console.error("Agent failed:", error instanceof Error ? error.message : error);
           if (runId) await cancelRun(runId).catch(() => {});

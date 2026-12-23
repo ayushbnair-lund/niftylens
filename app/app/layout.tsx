@@ -19,8 +19,8 @@ async function Freshness() {
   return <>Prices as of {date.replace(/^(\d+) (\w{3})\w* \d+$/, "$1 $2")}</>;
 }
 
-// The frame around every page of the app: menu, top bar and disclaimer. It stays
-// in place while you move between pages.
+// The frame around every page of the app: menu and top bar. It stays in place while
+// you move between pages.
 export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex">
@@ -39,10 +39,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             </span>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[88rem] flex-1 px-4 py-8 sm:px-6 sm:py-10 print:p-0">
-          {children}
-        </main>
-        <footer className="px-4 py-5 text-xs text-faint sm:px-6">Educational project. Not investment advice.</footer>
+        {children}
       </div>
       <Suspense>
         <TabBar />

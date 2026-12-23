@@ -203,6 +203,7 @@ def fetch_company(ticker, rates):
         **raw,
         "ticker": ticker,
         "industry": info.get("industry"),
+        "about": info.get("longBusinessSummary"),
         "as_of": datetime.fromtimestamp(
             raw["price_time"], ZoneInfo("Asia/Kolkata")
         ).date(),

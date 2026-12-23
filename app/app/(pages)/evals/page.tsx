@@ -144,7 +144,7 @@ export default function EvalsPage() {
                           <span className="hidden group-open:inline">Close</span>
                         </span>
                       </summary>
-                      <Note run={{ answer: result.answer, steps: [] }} />
+                      <Note answer={result.answer} steps={[]} small />
                       <p className="mt-6 font-mono text-xs leading-5 text-muted">
                         Tools: {result.tools.join(", ") || "none"}
                         <br />

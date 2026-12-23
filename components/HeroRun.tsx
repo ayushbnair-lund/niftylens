@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Timeline } from "@/components/Timeline";
+import { AgentTimeline } from "@/components/AgentTimeline";
 import { researchLink } from "@/lib/links";
 import { replay } from "@/lib/replay";
 import type { SavedRun, Step } from "@/lib/types";
@@ -32,10 +32,10 @@ export function HeroRun({ ticker, run }: { ticker: string; run: SavedRun }) {
 
   return (
     <div className="min-h-[31rem] sm:min-h-[25rem]">
-      <p className="text-sm text-muted">
+      <p className="mb-4 text-sm text-muted">
         A saved run, replayed: <span className="text-foreground">{run.question}</span>
       </p>
-      <Timeline steps={steps} working={!finished} writing={writing} />
+      <AgentTimeline steps={steps} working={!finished} writing={writing} />
       {finished && (
         <p className="arrive mt-3 text-sm">
           <Link href={researchLink(ticker, run.question)} className="text-accent underline underline-offset-4">

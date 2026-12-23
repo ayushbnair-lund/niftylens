@@ -3,36 +3,32 @@
 import { Bar, BarChart, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ChartYear } from "@/lib/companies";
 
-// Three small charts over the last 4 years: revenue, EBITDA margin and ROE. For
-// banks and NBFCs: net interest income, net interest margin and ROE.
+// Small charts over the last 4 years: revenue, EBITDA margin, ROE and free cash flow.
+// For banks and NBFCs: net interest income, net interest margin, ROE and loans.
 // Each has its own scale, so they are separate charts and not one crowded one.
 
 const crore = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")} crore`;
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+const digits = (value: number) => Math.round(value).toLocaleString("en-IN");
 
 const charts = (lender: boolean) => [
-  {
-    key: "income",
-    title: lender ? "Net interest income (₹ crore)" : "Revenue (₹ crore)",
-    label: (value: number) => Math.round(value).toLocaleString("en-IN"),
-    full: crore,
-  },
-  { key: "margin", title: lender ? "Net interest margin (on all assets)" : "EBITDA margin", label: percent, full: percent },
+  { key: "income", title: lender ? "Net interest income (₹ crore)" : "Revenue (₹ crore)", label: digits, full: crore },
+  { key: "margin", title: lender ? "Net interest margin, on all assets" : "EBITDA margin", label: percent, full: percent },
   { key: "roe", title: "Return on equity (ROE)", label: percent, full: percent },
+  { key: "last", title: lender ? "Loans (₹ crore)" : "Free cash flow (₹ crore)", label: digits, full: crore },
 ] as const;
 
-export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender: boolean }) {
+// "columns" is how many charts sit side by side where there is room.
+export function FinancialCharts({ years, lender, columns = 1 }: { years: ChartYear[]; lender: boolean; columns?: 1 | 2 }) {
   return (
-    <section id="financials" className="mt-12 break-inside-avoid">
-      <h2 className="text-lg font-semibold tracking-tight">Last {years.length} years</h2>
-      <div className="mt-3 grid gap-4 sm:grid-cols-3 print:grid-cols-3">
+      <div className={`grid gap-x-8 gap-y-7 print:grid-cols-2 ${columns === 2 ? "sm:grid-cols-2" : "max-xl:sm:grid-cols-2"}`}>
         {charts(lender).map(({ key, title, label, full }) => {
           const missing = years.filter((year) => year[key] == null).map((year) => year.year);
           return (
-            <figure key={key} className="min-w-0 border border-line p-4">
+            <figure key={key} className="min-w-0 break-inside-avoid">
               <figcaption className="text-sm">{title}</figcaption>
-              <div className="mt-3 h-44">
-                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 240, height: 176 }}>
+              <div className="mt-2 h-40">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 340, height: 160 }}>
                   <BarChart data={years} margin={{ top: 18, right: 0, bottom: 0, left: 0 }}>
                     <XAxis
                       dataKey="year"
@@ -52,7 +48,7 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                       isAnimationActive={false}
                       content={({ active, payload, label: year }) =>
                         active && payload?.[0]?.value != null ? (
-                          <div className="border border-line bg-background px-3 py-2 text-xs">
+                          <div className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs">
                             <div className="font-mono font-semibold">{full(Number(payload[0].value))}</div>
                             <div className="text-muted">{year}</div>
                           </div>
@@ -63,7 +59,7 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
                       dataKey={key}
                       fill="var(--chart)"
                       radius={[4, 4, 0, 0]}
-                      maxBarSize={24}
+                      maxBarSize={28}
                       isAnimationActive={false}
                     >
                       <LabelList
@@ -85,6 +81,5 @@ export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender:
           );
         })}
       </div>
-    </section>
   );
 }

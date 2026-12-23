@@ -8,6 +8,7 @@ export type Step = {
   summary?: string; // filled in when the tool answers
   ms?: number;
   links?: DocumentLink[]; // the pages a document search found
+  output?: unknown; // everything the tool returned. Missing on runs over a month old
 };
 
 export type DocumentLink = { title: string; url: string };
@@ -20,7 +21,7 @@ export type AgentEvent =
   // The safety check on the note. If rewrite is true, clear the note: a new one follows.
   | { type: "check"; step: Step; rewrite: boolean }
   | { type: "restart" } // switching to the backup model: clear and start again
-  | { type: "done"; date: string; reused: boolean }
+  | { type: "done"; date: string; ms: number; share?: string; reused: boolean }
   | { type: "error"; message: string };
 
 // A finished run, as saved in the agent_runs table.
@@ -29,4 +30,6 @@ export type SavedRun = {
   steps: Step[];
   answer: string;
   date: string;
+  ms?: number; // how long the agent took
+  share?: string; // the code in its share link
 };

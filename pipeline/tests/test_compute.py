@@ -301,6 +301,8 @@ def test_whole_valuation():
     assert v["fair_value_mid"] == approx(290)
     assert v["fair_value_high"] == approx(330)
     assert v["method_note"].startswith("Average of two methods")
+    assert [m["name"] for m in v["by_method"]] == ["Peer P/E", "Peer EV/EBITDA"]
+    assert [m["mid"] for m in v["by_method"]] == [approx(360), approx(220)]
 
 
 def test_valuation_can_be_switched_off_with_a_reason():
@@ -309,4 +311,5 @@ def test_valuation_can_be_switched_off_with_a_reason():
     v = c.compute_valuation(company, peers, no_valuation="No comparable peers.")
     assert v["fair_value_mid"] is None
     assert v["peer_median_pe"] == 20
+    assert v["by_method"] == []
     assert v["method_note"] == "No comparable peers."

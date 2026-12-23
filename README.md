@@ -74,7 +74,7 @@ The [Methodology page](https://niftylens-lilac.vercel.app/methodology) explains 
 - It covers 45 Nifty 50 companies. Insurers are left out, because they are valued on figures Yahoo doesn't have. HDFC Bank and Jio Financial are left out because Yahoo's accounts for them are wrong or don't match the Indian ones.
 - The number check proves that a figure came from the data. It can't prove that the sentence around it is right.
 - The test questions were also used to improve the agent, so expect it to do a little worse on new ones.
-- The AI runs on a free service, so each visitor gets 3 new questions a day. Visitors in the EEA, UK and Switzerland can only read the saved examples, because of that service's terms.
+- The AI runs on a free service, so each visitor gets 10 new questions a day. Visitors in the EEA, UK and Switzerland can only read the saved examples, because of that service's terms.
 
 ## Run it yourself
 

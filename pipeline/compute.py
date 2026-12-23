@@ -348,6 +348,15 @@ def compute_company(raw):
     }
 
 
+def by_method(ranges):
+    """Each method's own fair value range, for the chart that compares them."""
+    return [
+        {"name": name, "low": values[0], "mid": values[1], "high": values[2]}
+        for name, values in ranges.items()
+        if values
+    ]
+
+
 def compute_valuation(company, peer_snapshots, no_valuation=None):
     """Fair value range per share, from what the market pays for peers."""
     pe_range = peer_range([peer["pe"] for peer in peer_snapshots])
@@ -385,6 +394,7 @@ def compute_valuation(company, peer_snapshots, no_valuation=None):
         "fair_value_low": low,
         "fair_value_mid": mid,
         "fair_value_high": high,
+        "by_method": [] if no_valuation else by_method({"Peer P/E": from_pe, "Peer EV/EBITDA": from_ev}),
         "method_note": note,
     }
 
@@ -551,5 +561,6 @@ def compute_lender_valuation(company, peer_snapshots, no_valuation=None):
         "fair_value_low": low,
         "fair_value_mid": mid,
         "fair_value_high": high,
+        "by_method": [] if no_valuation else by_method({"Peer P/E": from_pe, "Peer P/B": from_pb}),
         "method_note": note,
     }

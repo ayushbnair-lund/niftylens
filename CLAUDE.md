@@ -23,14 +23,14 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 Why it's split this way: Yahoo Finance often blocks requests from cloud servers, so data is fetched by the pipeline and stored, never fetched live while a user waits. That also keeps the agent fast and the data auditable.
 
 ## Stack
-- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons)
+- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons), `motion` (animation)
 - Excel: `write-excel-file`
 - Frontend and API: Next.js (App Router, TypeScript), Tailwind CSS, deployed on Vercel
 - Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-3.5-flash-lite` with `gemini-4-hydrogen` as backup (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
 - Database: Neon Postgres (added through the Vercel Marketplace), accessed with `postgres` or `@neondatabase/serverless`
 - Data pipeline: Python 3.11+, `yfinance`, `pandas`, `psycopg[binary]`, `pypdf`
 - Charts: Recharts
-- Rate limiting: a simple per-IP counter in Postgres (3 new questions per IP per day, India time). Repeating a question about the same company on the same day reuses the saved answer and doesn't count
+- Rate limiting: a simple per-IP counter in Postgres (10 new questions per IP per day, India time). Repeating a question about the same company on the same day reuses the saved answer and doesn't count
 
 ## Folder layout
 ```
@@ -39,8 +39,8 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   /app/layout.tsx       The frame around the app: sidebar, top bar, phone tabs, command palette, disclaimer
   /app/page.tsx         Dashboard: question box and example questions
   /app/research         New research: only the question box
-  /app/research/[ticker] Key figures, question box, live agent steps, final note, price chart, valuation ranges,
-                        yearly charts, peers, DCF, documents
+  /app/research/[ticker] The research screen, in three panes: the company, the conversation, and tabs for charts,
+                        peers, valuation and sources. On a phone the conversation is the first tab
   /app/companies        Every company in a table to search, filter and sort
   /app/evals            Score, then every question with the right answer and what the agent said, read from
                         /data/eval_results.json
@@ -48,11 +48,16 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   /app/compare, history Not built yet
   /api/agent/route.ts   Agent endpoint (streaming)
   /api/export/[ticker]  Excel file for one company
+/components/research    The research screen. Workspace.tsx holds it together, ask.ts talks to the agent
 /components/shell       The app's frame. pages.ts lists every page once, for the sidebar, tabs and palette
 /lib
   /find-company.ts      Works out which company a typed question is about. /market.ts knows when NSE is open: add
                         its new holiday list each December. /palette.ts opens the command palette
   /companies.ts         Figures for the pages. /format.ts turns them into text
+  /runs.ts              Saves runs, counts the daily limit, and makes the codes in share links
+  /history.ts           Past conversations, kept in the visitor's own browser. Nothing is sent to the server
+  /sources.ts           Turns each "(Source: ...)" in a note into a number, and finds what that source said
+  /followups.ts         The three "Ask next" ideas. Plain rules, no AI
   /examples.ts          The home page's example questions. Each needs a saved note (agent_runs.is_example)
   /replay.ts            Plays back a saved run. Steps are real, only the pauses are made up
   /tools.ts             Tool definitions (zod schemas) that read from the DB
@@ -96,15 +101,15 @@ There is no DCF for lenders, companies that own a lender (Bajaj Auto, Grasim, L&
 Company documents: links come from each company's public Screener page, read slowly (6 seconds apart). Some companies' sites refuse automatic downloads (Apollo Hospitals) or have dead links, so those documents are missing. Don't work around a refusal.
 
 ## Database schema
-- `companies`: ticker (PK), name, sector, industry, kind ('company' or 'lender'), peer_group (text[], empty for extra peers), notes (text[], data warnings the agent should mention)
+- `companies`: ticker (PK), name, sector, industry, kind ('company' or 'lender'), peer_group (text[], empty for extra peers), notes (text[], data warnings the agent should mention), about (Yahoo's description of the business)
 - `snapshots`: ticker, as_of (date), price, market_cap_cr, pe, pb, ev_ebitda, dividend_yield, high_52w, low_52w
 - `financials`: ticker, fiscal_year, revenue_cr, ebitda_cr, ebit_cr, net_income_cr, total_assets_cr, current_liabilities_cr, total_equity_cr, total_debt_cr, cash_cr, cfo_cr, capex_cr, fcf_cr, shares_cr, source, fetched_at. Lenders fill nii_cr (net interest income), interest_income_cr and loans_cr instead of the revenue and cash flow columns
 - `ratios`: ticker, fiscal_year, ebitda_margin, net_margin, roe, roce, debt_to_equity, revenue_growth, pat_growth, fcf_margin, asset_turnover. Lenders fill nim, roa, equity_to_assets, nii_growth, loan_growth, roe and pat_growth
-- `valuation`: ticker, as_of, peer_median_pe, peer_p25_pe, peer_p75_pe, peer_median_ev_ebitda, peer_median_pb (lenders), fair_value_low, fair_value_mid, fair_value_high, method_note
+- `valuation`: ticker, as_of, peer_median_pe, peer_p25_pe, peer_p75_pe, peer_median_ev_ebitda, peer_median_pb (lenders), fair_value_low, fair_value_mid, fair_value_high, by_method (jsonb, the range from each method on its own), method_note
 - `price_history`: ticker, date, close. Daily closes for 5 years, for researchable companies only, fully refreshed each run. Adjusted for splits and bonus issues, but not for dividends or demergers
 - `dcf`: ticker, as_of, every input, value_low/mid/high, growth_in_price (the growth today's price needs), years (jsonb, the forecast), grid (jsonb), method_note
 - `documents`: id, ticker, kind ('concall' or 'annual_report'), title, doc_date, url, pages. `document_pieces`: document_id, page, text (about a third of a page each). The last 4 calls and the latest annual report, up to its auditor's report. Pages that are mostly tables are left out
-- `agent_runs`: id, ticker, question, steps (jsonb), answer, tokens_in, tokens_out, latency_ms, ip_hash (scrambled, never the real address), is_example (the saved example notes), created_at
+- `agent_runs`: id, ticker, question, steps (jsonb), answer, tokens_in, tokens_out, latency_ms, ip_hash (scrambled, never the real address), is_example (the saved example notes), follows (the run a follow-up question came after), created_at. `steps` includes what each tool returned. That part is deleted after 30 days, except for examples
 - `pipeline_runs`: id, started_at, finished_at, status, tickers_ok, tickers_failed, notes
 
 All money in ₹ crore. Ratios stored as decimals (0.185 = 18.5%).
@@ -161,8 +166,11 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - Research page shows a live timeline of agent steps: tool name, inputs, a one-line result summary, and time taken. This transparency is the main thing recruiters should notice.
 - Final note rendered as markdown, with charts for revenue, EBITDA margin and ROE over 4 years, a peer comparison table, and the DCF with its assumptions and grid. Lenders get net interest income and margin instead of revenue and EBITDA margin.
 - "Download these figures as Excel": live formulas, with the pipeline's answers saved in them.
-- In a note, each "(Source: ...)" the agent wrote is shown as a small tag. Pointing at it or tapping it shows the source and date, with a link to the exact PDF page. The sources are also listed at the end, for printing. The agent still writes sources in full, and the checks read that text.
-- /app/research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it.
+- In a note, each "(Source: ...)" the agent wrote is shown as a small number. Pointing at it shows the source and date, and clicking it opens the Sources tab at that source. A printout lists the sources at the end. The agent still writes sources in full, and the checks read that text.
+- Each step can be opened to see exactly what the tool returned.
+- Follow-up questions carry on the conversation. The browser sends only the codes of the earlier answers, and the server reads those answers from the database, so nobody can slip in made-up ones.
+- /app/research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it. ?run=... opens a saved answer. Its code can't be guessed, so only someone with the link can open it.
+- Green and red mean gains, losses, pass and fail, and nothing else.
 - "Replay" on a finished note plays its steps again without using the AI.
 - Orange is only for things that are live, clickable or data. Chart shapes use a slightly darker orange (#EC6A2C). Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
 - "What is it worth?" shows the 52-week range, peer fair value and DCF on one scale against today's price.
@@ -172,7 +180,7 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 ## Safety and cost
 - `GOOGLE_GENERATIVE_AI_API_KEY` and `DATABASE_URL` are environment variables only. Never commit secrets. `.env*` is in `.gitignore`.
 - Max 8 agent steps and a max output length per run.
-- 3 new questions per IP per day. Show a friendly message when the limit is hit. Failed runs don't count.
+- 10 new questions per IP per day. Show a friendly message when the limit is hit. Failed runs don't count.
 - Visitors in the EEA, UK and Switzerland see only the saved example notes, because Google's free-tier terms don't allow serving them. Vercel's country header tells us.
 
 ## Definition of done (v1)

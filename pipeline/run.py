@@ -191,6 +191,7 @@ def make_tables(data, results, valuations, prices, dcfs):
                 "sector": info["sector"],
                 "kind": info["kind"],
                 "industry": data[ticker]["industry"],
+                "about": data[ticker]["about"],
                 "peer_group": [p for p in info.get("peers", []) if p in results],
                 "notes": all_notes(ticker, results),
             }

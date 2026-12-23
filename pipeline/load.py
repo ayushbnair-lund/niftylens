@@ -103,6 +103,9 @@ alter table ratios
     add column if not exists nii_growth double precision,
     add column if not exists loan_growth double precision;
 alter table valuation add column if not exists peer_median_pb double precision;
+-- Added with the new interface.
+alter table valuation add column if not exists by_method jsonb;     -- each method's own range
+alter table companies add column if not exists about text;          -- Yahoo's description
 create table if not exists dcf (
     ticker text references companies,
     as_of date,
@@ -167,6 +170,9 @@ create table if not exists agent_runs (
     is_example boolean not null default false,
     created_at timestamptz not null default now()
 );
+-- Set when the question followed up on another one, so its answer isn't given to
+-- someone who asks the same words on their own.
+alter table agent_runs add column if not exists follows bigint;
 create index if not exists agent_runs_by_visitor on agent_runs (ip_hash, created_at);
 """
 
@@ -182,7 +188,19 @@ KEYS = {
 }
 
 
-JSON_COLUMNS = {"years", "grid"}  # the DCF forecast and grid
+JSON_COLUMNS = {"years", "grid", "by_method"}  # stored as lists, not as columns
+
+
+# Each saved run keeps what its tools returned, so visitors can inspect it. That is
+# the bulkiest part, so after a month it goes. The steps and the note stay.
+CLEAN_UP = """
+update agent_runs set steps = (
+    select jsonb_agg(step - 'output' order by place)
+    from jsonb_array_elements(steps) with ordinality as s(step, place)
+)
+where not is_example and created_at < now() - interval '30 days'
+  and jsonb_path_exists(steps, '$[*].output')
+"""
 
 
 def read_env_file(path, name):
@@ -231,6 +249,7 @@ def save(tables, run):
             cursor.execute(CREATE_TABLES)
             for table in KEYS:  # companies first: the others refer to it
                 upsert(cursor, table, tables[table])
+            cursor.execute(CLEAN_UP)
             cursor.execute(
                 "insert into pipeline_runs "
                 "(started_at, finished_at, status, tickers_ok, tickers_failed, notes) "
