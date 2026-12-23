@@ -4,7 +4,8 @@
     python evals/run_evals.py --site http://localhost:3000 tests your own computer
     python evals/run_evals.py --only titan-peers poem      asks just these questions
 
-A full run writes data/eval_results.json, which the /evals page shows.
+A full run writes data/eval_results.json, which the Evals page shows. A full run on
+the live site also adds its score to data/eval_history.json, for the trend.
 
 The right answers are not typed in. They are looked up in the database here, by
 code that is separate from the agent's own tools, so they stay right when the
@@ -286,7 +287,7 @@ def ask(site, key, question):
         data=json.dumps({"ticker": question["ticker"], "question": question["question"]}).encode(),
         headers={"Content-Type": "application/json", "x-eval-key": key, "User-Agent": "niftylens-evals"},
     )
-    run = {"answer": "", "tools": [], "outputs": [], "backup": False, "rewritten": False, "error": "", "seconds": 0}
+    run = {"answer": "", "tools": [], "steps": [], "outputs": [], "backup": False, "rewritten": False, "error": "", "seconds": 0}
     started = time.time()
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
@@ -295,14 +296,20 @@ def ask(site, key, question):
                 if event["type"] == "step":
                     run["answer"] = ""
                     run["tools"].append(event["step"]["tool"])
+                    run["steps"].append(event["step"])
                 elif event["type"] == "result":
                     run["outputs"].append(without_links(event.get("output")))
+                    for step in run["steps"]:
+                        if step["id"] == event["id"]:
+                            step.update(summary=event["summary"], ms=event["ms"])
                 elif event["type"] == "text":
                     run["answer"] += event["text"]
-                elif event["type"] == "check" and event["rewrite"]:
-                    run.update(answer="", rewritten=True)  # the site's safety check stepped in
+                elif event["type"] == "check":
+                    run["steps"].append(event["step"])
+                    if event["rewrite"]:
+                        run.update(answer="", rewritten=True)  # the site's safety check stepped in
                 elif event["type"] == "restart":
-                    run.update(answer="", tools=[], outputs=[], backup=True)
+                    run.update(answer="", tools=[], steps=[], outputs=[], backup=True)
                 elif event["type"] == "error":
                     run.update(answer="", error=event["message"])
     except urllib.error.HTTPError as error:
@@ -347,7 +354,7 @@ def main():
             "correct": correct,
             "passed": not failed,
             "checks": checks,
-            **{k: run[k] for k in ("tools", "seconds", "backup", "rewritten", "answer")},
+            **{k: run[k] for k in ("tools", "steps", "seconds", "backup", "rewritten", "answer")},
         }
 
     with ThreadPoolExecutor(max_workers=len(questions)) as pool:
@@ -359,6 +366,11 @@ def main():
         return
     output = {"run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "site": args.site, "results": results}
     (ROOT / "data" / "eval_results.json").write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n")
+    if args.site == LIVE_SITE:
+        file = ROOT / "data" / "eval_history.json"
+        history = json.loads(file.read_text())
+        history.append({"run_at": output["run_at"], "passed": sum(r["passed"] for r in results), "total": len(results)})
+        file.write_text(json.dumps(history, indent=2) + "\n")
 
 
 if __name__ == "__main__":

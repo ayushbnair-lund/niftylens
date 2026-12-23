@@ -82,6 +82,7 @@ async function Research({ ticker, asked, run }: { ticker: string; asked: string;
       company={{ ticker, name: company.name, kind: company.kind }}
       asked={asked}
       example={example}
+      run={run}
       shared={shared}
       profile={<CompanyPane company={company} overview={overview} prices={prices} latest={years.at(-1)} />}
       charts={<FinancialCharts years={years} lender={company.kind === "lender"} />}

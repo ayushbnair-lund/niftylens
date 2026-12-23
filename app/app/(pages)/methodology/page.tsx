@@ -2,30 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
-import evalResults from "@/data/eval_results.json";
+import { Architecture } from "@/components/Architecture";
 import { SideNav } from "@/components/SideNav";
 import { getDataStatus } from "@/lib/companies";
+import { passed, results } from "@/lib/evals";
 
 // "How it works" page ("/app/methodology"). The formulas here describe
 // pipeline/compute.py and pipeline/dcf.py. If you change one, change the other.
 
 export const metadata: Metadata = { title: "Methodology" };
-
-// The two halves of the diagram. They only meet at the database.
-const UPDATE_STEPS = [
-  ["Sources", "Yahoo Finance for accounts and prices, company PDFs for calls and reports"],
-  ["Python pipeline", "Calculates every ratio, fair value and DCF"],
-  ["Database", "Stores each figure with its source and date"],
-];
-
-const QUESTION_STEPS = [
-  ["AI agent", "Decides what to look up"],
-  ["9 tools", "Read the database. The AI can't reach anything else"],
-  ["AI agent", "Writes a note from what came back"],
-  ["Safety check", "Compares every number and cited page with the tool results"],
-];
-
-const MEETING_POINT = new Set(["Database", "9 tools"]); // outlined in orange
 
 const RATIOS = [
   ["EBITDA", "EBIT + depreciation. Includes other income"],
@@ -81,6 +66,26 @@ const ACCURACY = [
   ["Asian Paints", "0.1% to 0.3% lower", "1.2% to 2.1% lower"],
 ];
 
+// When each kind of data is refreshed. The times are in .github/workflows.
+const SCHEDULE = [
+  ["Prices and multiples", "Monday to Friday at about 6:47 pm India time, after the market closes"],
+  ["Accounts, ratios, fair values, DCF", "In the same run, so new accounts appear within a day of Yahoo having them"],
+  ["Company documents", "Sunday mornings"],
+  ["The DCF's bond yield and risk premium", "By hand, a few times a year"],
+  ["Test questions", "By hand, after a change to the agent"],
+];
+
+// The rules the agent is given. See lib/prompt.ts.
+const RULES = [
+  "Look up every number. Never use one from memory, and never estimate.",
+  "Put a source and date after each claim with a number.",
+  "Say so when data is missing or looks odd.",
+  "Take reasons from the figures or the company's own documents, and name the page.",
+  "Mark any other possible reason as not verified.",
+  "Never say buy, sell or hold, and never give a price target or personal advice.",
+  "Decline questions about anything other than the companies covered.",
+];
+
 const LIMITATIONS = [
   "All data comes from Yahoo Finance, which can have gaps or mistakes. Known problems appear as notes on the company's page.",
   "Prices are updated once a day after the market closes on weekdays, not live.",
@@ -94,7 +99,9 @@ const LIMITATIONS = [
 
 const SECTIONS = [
   "How it works",
+  "The agent's rules",
   "Data",
+  "When it updates",
   "Ratios",
   "Banks and NBFCs",
   "Multiples",
@@ -117,35 +124,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section id={anchor(title)} className="mt-16 first:mt-0">
       <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-      <div className="mt-4 max-w-[72ch] space-y-4 leading-7">{children}</div>
+      <div className="mt-4 max-w-[72ch] space-y-4 leading-7 has-[button]:max-w-none">{children}</div>
     </section>
-  );
-}
-
-// Boxes joined by arrows: side by side on a computer, stacked on a phone.
-function Flow({ title, steps }: { title: string; steps: string[][] }) {
-  return (
-    <div className="p-5">
-      <h3 className="font-mono text-xs text-muted">{title}</h3>
-      <ol className="mt-3 flex flex-col sm:flex-row">
-        {steps.map(([name, detail], i) => (
-          <li key={i} className="flex flex-col sm:contents">
-            {i > 0 && (
-              <span aria-hidden="true" className="self-center px-2 font-mono text-muted">
-                <span className="sm:hidden">↓</span>
-                <span className="hidden sm:inline">→</span>
-              </span>
-            )}
-            <div
-              className={`rounded-lg border bg-background px-4 py-3 sm:flex-1 ${MEETING_POINT.has(name) ? "border-accent" : "border-line"}`}
-            >
-              <p className="font-semibold">{name}</p>
-              <p className="text-sm leading-5 text-muted">{detail}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
   );
 }
 
@@ -187,30 +167,29 @@ async function DataStatus() {
 }
 
 export default function MethodologyPage() {
-  const passed = evalResults.results.filter((result) => result.passed).length;
-
   return (
     <div className="gap-x-16 xl:grid xl:grid-cols-[minmax(0,1fr)_12rem]">
       <div className="min-w-0">
-        <h1 className="text-4xl font-semibold tracking-tight">Methodology</h1>
+        <h1 className="text-3xl sm:text-4xl">Methodology</h1>
         <p className="mb-12 mt-3 max-w-[65ch] text-muted">
           The AI never does maths and never recalls a number from memory. Python calculates every figure in
           advance. The AI only chooses what to look up, and explains it.
         </p>
 
         <Section title="How it works">
-          <div className="divide-y divide-line rounded-xl border border-line bg-raise">
-            <Flow title="Every weekday evening" steps={UPDATE_STEPS} />
-            <Flow title="When you ask a question" steps={QUESTION_STEPS} />
+          <div>
+            <Architecture />
           </div>
+        </Section>
+
+        <Section title="The agent's rules">
+          <ul className="list-disc space-y-1 pl-5 marker:text-faint">
+            {RULES.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
           <p>
-            The two halves meet only at the database, outlined in orange. Nothing is fetched while you wait,
-            so every figure in a note can be traced to a saved row with a date.
-          </p>
-          <p>
-            If a number in the note isn&apos;t in the tool results, the AI has to rewrite the note. If that
-            doesn&apos;t fix it, a backup AI model tries. If that fails too, you see an error instead of a
-            number with no source.
+            The first two don&apos;t rely on the AI behaving itself. Code checks every number before a note counts as finished.
           </p>
         </Section>
 
@@ -229,6 +208,10 @@ export default function MethodologyPage() {
             more than 3 of the 123 companies are missing on a day, nothing is updated, because missing peers
             would distort the comparisons.
           </p>
+        </Section>
+
+        <Section title="When it updates">
+          <Definitions rows={SCHEDULE} />
         </Section>
 
         <Section title="Ratios">
@@ -349,7 +332,7 @@ export default function MethodologyPage() {
             used.
           </p>
           <p>
-            The agent&apos;s answers are tested separately. It passed {passed} of {evalResults.results.length}{" "}
+            The agent&apos;s answers are tested separately. It passed {passed} of {results.length}{" "}
             test questions in the latest run.{" "}
             <Link href="/app/evals" className="text-accent underline underline-offset-4">
               See every question and answer

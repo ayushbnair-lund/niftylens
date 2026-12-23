@@ -3,8 +3,8 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { ExampleQuestions } from "@/components/ExampleQuestions";
 import { HeroRun } from "@/components/HeroRun";
-import evalResults from "@/data/eval_results.json";
 import { getDataStatus } from "@/lib/companies";
+import { passed, results } from "@/lib/evals";
 import { EXAMPLES } from "@/lib/examples";
 import { GITHUB } from "@/lib/links";
 import { getExample } from "@/lib/runs";
@@ -20,11 +20,10 @@ async function SavedRun() {
 async function Stats() {
   await connection();
   const status = await getDataStatus();
-  const { results } = evalResults;
   const stats = [
     [String(status.companies), "Nifty 50 companies"],
     [String(status.documents), "earnings calls and annual reports searched"],
-    [`${results.filter((result) => result.passed).length}/${results.length}`, "test questions passed"],
+    [`${passed}/${results.length}`, "test questions passed"],
     [status.date.replace(/ \d{4}$/, ""), "latest prices"],
   ];
   return (

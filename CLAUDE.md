@@ -23,7 +23,7 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 Why it's split this way: Yahoo Finance often blocks requests from cloud servers, so data is fetched by the pipeline and stored, never fetched live while a user waits. That also keeps the agent fast and the data auditable.
 
 ## Stack
-- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons), `motion` (animation)
+- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons), `motion` (animation), `d3-hierarchy` (lays out the market map)
 - Excel: `write-excel-file`
 - Frontend and API: Next.js (App Router, TypeScript), Tailwind CSS, deployed on Vercel
 - Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-3.5-flash-lite` with `gemini-4-hydrogen` as backup (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
@@ -37,22 +37,28 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 /app                    Next.js pages and API routes
   /page.tsx             The front page. Stage 5 of UI_SPEC.md replaces it with the full landing page
   /app/layout.tsx       The frame around the app: sidebar, top bar, phone tabs, command palette, disclaimer
-  /app/page.tsx         Dashboard: question box and example questions
-  /app/research         New research: only the question box
-  /app/research/[ticker] The research screen, in three panes: the company, the conversation, and tabs for charts,
+  /app/(pages)          Ordinary pages, with some space around them and the disclaimer at the end. Names in
+                        brackets are only folders: they don't appear in the web address
+    /page.tsx           Dashboard: question box, suggested questions, market map, recent research
+    /research           New research: only the question box
+    /company/[ticker]   A company's profile: price chart, accounts, ratios, peers, valuation, filings, Excel file
+    /companies          Screener: search, sector chips, choose columns, download as CSV
+    /compare            Two to four companies side by side: ?t=TITAN,TRENT
+    /history            Past conversations, from the visitor's own browser
+    /evals              Score, each run so far, and every question with the agent's full trace
+    /methodology        How it works: clickable diagram, rules, formulas, data sources, schedule, limitations
+  /app/(workspace)/research/[ticker]
+                        The research screen, in three panes: the company, the conversation, and tabs for charts,
                         peers, valuation and sources. On a phone the conversation is the first tab
-  /app/companies        Every company in a table to search, filter and sort
-  /app/evals            Score, then every question with the right answer and what the agent said, read from
-                        /data/eval_results.json
-  /app/methodology      How it works: architecture, formulas, data sources, limitations
-  /app/compare, history Not built yet
   /api/agent/route.ts   Agent endpoint (streaming)
   /api/export/[ticker]  Excel file for one company
 /components/research    The research screen. Workspace.tsx holds it together, ask.ts talks to the agent
+/components             MarketMap.tsx is the treemap, DitherRidges.tsx the dotted hills (their skyline is real prices)
 /components/shell       The app's frame. pages.ts lists every page once, for the sidebar, tabs and palette
 /lib
   /find-company.ts      Works out which company a typed question is about. /market.ts knows when NSE is open: add
                         its new holiday list each December. /palette.ts opens the command palette
+  /evals.ts             Reads the two eval files for the pages
   /companies.ts         Figures for the pages. /format.ts turns them into text
   /runs.ts              Saves runs, counts the daily limit, and makes the codes in share links
   /history.ts           Past conversations, kept in the visitor's own browser. Nothing is sent to the server
@@ -79,7 +85,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   tests/                Pytest checks for compute.py, dcf.py, documents.py and the gap filling in fetch.py
 /evals
   questions.json        32 questions ("expect" is looked up in the database, "rule" says the right answer in words), including ones the agent should refuse or can't answer
-  run_evals.py          Asks the deployed site, scores the answers, writes /data/eval_results.json. Right answers are
+  run_evals.py          Asks the deployed site, scores the answers, writes /data/eval_results.json. A full run on the live site also adds its score to /data/eval_history.json. Right answers are
                         looked up in the database, not typed in. Skips the daily limit with a code made from the
                         database password. --site tests another address, --only asks just some questions
   tests/                Pytest checks for the scoring itself
@@ -172,6 +178,7 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - /app/research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it. ?run=... opens a saved answer. Its code can't be guessed, so only someone with the link can open it.
 - Green and red mean gains, losses, pass and fail, and nothing else.
 - "Replay" on a finished note plays its steps again without using the AI.
+- The market map uses darker shades (`--map-...`) so white text is readable. They were checked for colour-blind readers.
 - Orange is only for things that are live, clickable or data. Chart shapes use a slightly darker orange (#EC6A2C). Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
 - "What is it worth?" shows the 52-week range, peer fair value and DCF on one scale against today's price.
 - "Download as PDF" via print styles.

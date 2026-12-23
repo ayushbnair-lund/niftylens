@@ -1,31 +1,51 @@
 "use client"; // runs in the browser, because it reacts to typing and sorting
 
+import { Check, Columns3, Download } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
+import { Change } from "@/components/Change";
 import type { CompanyRow } from "@/lib/companies";
-import { researchLink } from "@/lib/links";
 import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
+import { companyLink } from "@/lib/links";
 
-// The table on the Companies page. Typing or picking a sector filters
-// the table, and clicking a column heading sorts it.
+// The screener on the Companies page. Search or pick a sector to filter, click a
+// heading to sort, choose which columns to see, and download what is shown.
 
-type SortKey = "name" | "price" | "market_cap_cr" | "pe" | "roe" | "vs_fair_value";
+type Figure = Exclude<keyof CompanyRow, "ticker" | "name" | "sector" | "kind">;
 
-// "hide" drops the less important columns on small screens.
-const COLUMNS: { key: SortKey; label: string; show: (value: number) => string; hide?: string }[] = [
-  { key: "price", label: "Price", show: rupees },
-  { key: "market_cap_cr", label: "Market cap", show: crore, hide: "hidden md:table-cell" },
-  { key: "pe", label: "P/E", show: times },
-  { key: "roe", label: "ROE", show: percent, hide: "hidden sm:table-cell" },
-  { key: "vs_fair_value", label: "Price vs fair value", show: signedPercent },
+const COLUMNS: { key: Figure; label: string; show: (value: number) => string; first?: boolean }[] = [
+  { key: "price", label: "Price", show: rupees, first: true },
+  { key: "change", label: "Day change", show: signedPercent, first: true },
+  { key: "market_cap_cr", label: "Market cap", show: crore, first: true },
+  { key: "pe", label: "P/E", show: times, first: true },
+  { key: "pb", label: "P/B", show: times },
+  { key: "ev_ebitda", label: "EV/EBITDA", show: times },
+  { key: "dividend_yield", label: "Dividend yield", show: percent },
+  { key: "roe", label: "ROE", show: percent, first: true },
+  { key: "roce", label: "ROCE", show: percent },
+  { key: "margin", label: "Margin", show: percent, first: true },
+  { key: "net_margin", label: "Net margin", show: percent },
+  { key: "growth", label: "Growth", show: percent, first: true },
+  { key: "profit_growth", label: "Profit growth", show: percent },
+  { key: "debt_to_equity", label: "Debt/equity", show: (value) => `${value.toFixed(2)}x` },
+  { key: "vs_fair_value", label: "Price vs peers", show: signedPercent, first: true },
 ];
 
-export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
+type SortKey = "name" | Figure;
+
+export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day: string }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("");
-  const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "name", down: false });
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "market_cap_cr", down: true });
+  const [chosen, setChosen] = useState<Figure[]>(COLUMNS.filter((column) => column.first).map((column) => column.key));
 
-  const sectors = [...new Set(companies.map((company) => company.sector))].sort();
+  const columns = COLUMNS.filter((column) => chosen.includes(column.key));
+  const sectors = [...new Set(companies.map((company) => company.sector))]
+    .map((name) => ({ name, count: companies.filter((company) => company.sector === name).length }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const text = query.trim().toLowerCase();
   const matches = companies
     .filter((company) => !sector || company.sector === sector)
@@ -42,6 +62,21 @@ export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
     setSort((old) => (old.key === key ? { key, down: !old.down } : { key, down: key !== "name" }));
   }
 
+  // A spreadsheet file of what is shown now. Ratios are plain decimals: 0.185 is 18.5%.
+  function download() {
+    const quote = (value: string) => `"${value.replaceAll('"', '""')}"`;
+    const lines = [
+      ["Ticker", "Company", "Sector", ...columns.map((column) => column.label)],
+      ...matches.map((row) => [row.ticker, quote(row.name), quote(row.sector), ...columns.map(({ key }) => row[key] ?? "")]),
+    ];
+    const file = new Blob(["\uFEFF" + lines.map((line) => line.join(",")).join("\n")], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = `niftylens-companies-${day}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   function heading(key: SortKey, label: string, style: string) {
     const active = sort.key === key;
     return (
@@ -49,13 +84,9 @@ export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
         key={key}
         scope="col"
         aria-sort={active ? (sort.down ? "descending" : "ascending") : undefined}
-        className={`py-2 font-normal ${style}`}
+        className={`border-b border-line-strong bg-background py-2.5 font-normal md:sticky md:top-0 ${style}`}
       >
-        <button
-          type="button"
-          onClick={() => sortBy(key)}
-          className={`transition-colors hover:text-foreground ${active ? "text-foreground" : ""}`}
-        >
+        <button type="button" onClick={() => sortBy(key)} className={`whitespace-nowrap transition-colors hover:text-foreground ${active ? "text-foreground" : ""}`}>
           {active && <span aria-hidden="true" className="text-accent">{sort.down ? "↓ " : "↑ "}</span>}
           {label}
         </button>
@@ -63,9 +94,12 @@ export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
     );
   }
 
+  const button =
+    "inline-flex shrink-0 items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-faint hover:bg-surface";
+
   return (
     <div>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-wrap gap-2">
         <input
           type="search"
           aria-label="Search companies"
@@ -73,61 +107,91 @@ export function CompanyTable({ companies }: { companies: CompanyRow[] }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by name, ticker or sector"
           autoComplete="off"
-          className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-5 py-3 transition-colors placeholder:text-muted hover:border-muted focus:border-accent focus:outline-none"
+          className="w-full min-w-0 rounded-full border border-line-strong bg-surface px-5 py-2 transition-colors placeholder:text-faint focus:border-accent focus:outline-none sm:w-auto sm:flex-1"
         />
-        <select
-          aria-label="Sector"
-          value={sector}
-          onChange={(event) => setSector(event.target.value)}
-          className="rounded-full border border-line-strong bg-surface px-4 py-3 text-sm transition-colors hover:border-muted focus:border-accent focus:outline-none sm:w-56"
-        >
-          <option value="">All sectors</option>
-          {sectors.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger className={button}>
+            <Columns3 aria-hidden="true" strokeWidth={1.75} className="size-[18px] text-muted" />
+            Columns
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="end" sideOffset={8} collisionPadding={12} className="z-40 max-h-[70dvh] w-56 overflow-y-auto rounded-xl border border-line-strong bg-surface p-1.5 shadow-2xl shadow-black">
+              {COLUMNS.map(({ key, label }) => (
+                <DropdownMenu.CheckboxItem
+                  key={key}
+                  checked={chosen.includes(key)}
+                  onCheckedChange={(on) => setChosen(on ? [...chosen, key] : chosen.filter((other) => other !== key))}
+                  onSelect={(event) => event.preventDefault() /* keep the list open */}
+                  className="flex cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm outline-none data-[highlighted]:bg-surface-2 data-[state=unchecked]:text-muted"
+                >
+                  {label}
+                  <DropdownMenu.ItemIndicator>
+                    <Check aria-hidden="true" className="size-4 text-accent" />
+                  </DropdownMenu.ItemIndicator>
+                </DropdownMenu.CheckboxItem>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+        <button type="button" onClick={download} className={button}>
+          <Download aria-hidden="true" strokeWidth={1.75} className="size-[18px] text-muted" />
+          Download CSV
+        </button>
       </div>
 
-      <table className="mt-4 w-full text-right text-sm tabular-nums">
-        <thead className="text-xs text-muted">
-          <tr className="border-b border-line align-bottom">
-            {heading("name", "Company", "text-left")}
-            {COLUMNS.map(({ key, label, hide = "" }) => heading(key, label, `pl-3 ${hide}`))}
-          </tr>
-        </thead>
-        <tbody>
-          {matches.map((company) => (
-            <tr key={company.ticker} className="relative border-b border-line transition-colors hover:bg-surface">
-              <th scope="row" className="py-3 text-left font-normal">
-                {/* The link covers the whole row, so you can click anywhere on it. */}
-                <Link
-                  href={researchLink(company.ticker)}
-                  className="text-base after:absolute after:inset-0"
-                >
-                  {company.name}
-                </Link>
-                <span className="block text-xs text-muted">{company.sector}</span>
-              </th>
-              {COLUMNS.map(({ key, show, hide = "" }) => {
-                const value = company[key] as number | null;
-                return (
-                  <td key={key} className={`whitespace-nowrap py-3 pl-3 font-mono text-[13px] ${value == null ? "text-muted" : ""} ${hide}`}>
-                    {value == null ? "n/a" : show(value)}
-                  </td>
-                );
-              })}
+      <div role="group" aria-label="Sector" className="mt-3 flex gap-2 overflow-x-auto pb-1 md:flex-wrap">
+        {[{ name: "", count: companies.length }, ...sectors].map(({ name, count }) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={sector === name}
+            onClick={() => setSector(sector === name ? "" : name)}
+            className="shrink-0 rounded-full border border-line px-3 py-1 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-foreground aria-pressed:border-foreground aria-pressed:text-foreground"
+          >
+            {name || "All"} <span className="font-mono text-xs text-faint">{count}</span>
+          </button>
+        ))}
+      </div>
+
+      <p aria-live="polite" className="mt-5 text-sm text-muted">
+        {matches.length} of {companies.length} companies
+      </p>
+      {/* The table scrolls inside its own box, so the headings and names stay in view. */}
+      <div tabIndex={0} role="region" aria-label="Companies" className="mt-2 overflow-auto md:max-h-[calc(100dvh-12rem)]">
+        <table className="w-full border-separate border-spacing-0 text-right text-sm tabular-nums">
+          <thead className="text-xs text-muted">
+            <tr>
+              {heading("name", "Company", "sticky left-0 z-[2] pr-4 text-left")}
+              {columns.map(({ key, label }) => heading(key, label, "z-[1] pl-5"))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      {matches.length === 0 && (
-        <p className="mt-6 text-muted">
-          No company matches. The site covers {companies.length} companies from the Nifty 50.
-        </p>
-      )}
-      <p className="mt-3 text-xs text-muted">
-        Fair value is the middle of a range based on what similar companies trade at. It isn&apos;t a price
-        target. n/a means there is no fair figure, such as a P/E for a company making a loss.
+          </thead>
+          <tbody>
+            {matches.map((company) => (
+              <tr key={company.ticker} onClick={() => router.push(companyLink(company.ticker))} className="group cursor-pointer">
+                <th scope="row" className="sticky left-0 max-w-44 border-b border-line bg-background py-2 pr-4 text-left font-normal transition-colors group-hover:bg-surface sm:max-w-none">
+                  {/* The whole row can be clicked. This link is for the keyboard, and to open a new tab. */}
+                  <Link href={companyLink(company.ticker)} onClick={(event) => event.stopPropagation()} className="block truncate text-[15px]">
+                    {company.name}
+                  </Link>
+                </th>
+                {columns.map(({ key, show }) => {
+                  const value = company[key];
+                  return (
+                    <td key={key} className={`whitespace-nowrap border-b border-line py-2 pl-5 font-mono text-[13px] transition-colors group-hover:bg-surface ${value == null ? "text-faint" : ""}`}>
+                      {key === "change" ? <Change value={value} /> : value == null ? "n/a" : show(value)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {matches.length === 0 && <p className="py-10 text-muted">No company matches. Try a shorter word, or another sector.</p>}
+      </div>
+      <p className="mt-4 max-w-[80ch] text-xs leading-5 text-muted">
+        Margin is EBITDA margin, or net interest margin for banks and NBFCs. Growth is of revenue, or of net interest income.
+        Price vs peers compares the price with the middle of the peer fair value range. It isn&apos;t a price target. n/a means
+        there is no fair figure, such as a P/E for a company making a loss.
       </p>
     </div>
   );

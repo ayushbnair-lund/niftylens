@@ -43,6 +43,7 @@ export function Workspace({
   asked,
   example,
   shared,
+  run,
   profile,
   charts,
   peers,
@@ -51,7 +52,8 @@ export function Workspace({
   company: { ticker: string; name: string; kind: "company" | "lender" };
   asked: string; // a question from the web address: ?q=...
   example?: SavedRun; // this company's saved example, if it has one
-  shared?: SavedRun; // the run in a share link: ?run=...
+  run: string; // the code in a share link: ?run=...
+  shared?: SavedRun; // and the run it stands for
   profile: ReactNode;
   charts: ReactNode;
   peers: ReactNode;
@@ -86,7 +88,7 @@ export function Workspace({
     if (!started.current) {
       started.current = true;
       // If this browser has the whole conversation, show all of it.
-      const thread = shared?.share ? threadWith(shared.share) : undefined;
+      const thread = run ? threadWith(run) : undefined;
       if (thread) {
         threadId.current = thread.id;
         // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser has it

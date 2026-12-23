@@ -2,7 +2,7 @@
 export function SideNav({ sections }: { sections: string[][] }) {
   return (
     <nav aria-label="On this page" className="hidden print:hidden xl:block">
-      <ul className="sticky top-10 space-y-2 border-l border-line pl-5 text-sm text-muted">
+      <ul className="sticky top-24 space-y-2 border-l border-line pl-5 text-sm text-muted">
         {sections.map(([href, label]) => (
           <li key={href}>
             <a href={href} className="transition-colors hover:text-foreground">
