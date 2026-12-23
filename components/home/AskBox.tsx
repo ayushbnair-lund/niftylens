@@ -3,27 +3,43 @@
 import { ArrowUp } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { findCompany, suggest, type Listed } from "@/lib/browser/find-company";
-import { researchLink } from "@/lib/links";
+import { readQuestion, suggest } from "@/lib/browser/find-company";
 import { openPalette } from "@/lib/browser/palette";
+import { POPULAR } from "@/lib/data/examples";
+import { notCovered } from "@/lib/format";
+import { researchLink } from "@/lib/links";
+import type { Listed } from "@/lib/types";
 
 // The big question box. As you type a company's name it offers to finish it, and
-// once it knows which company you mean, it says so.
+// once it knows which company you mean, it says so. If that company isn't covered
+// yet, it says that too, and offers similar ones.
 
 export function AskBox({ companies, autoFocus = false, start = "" }: { companies: Listed[]; autoFocus?: boolean; start?: string }) {
   const router = useRouter();
   const box = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(start);
+  const [asked, setAsked] = useState(""); // what was typed when Enter was last pressed
 
   const typed = text.trim();
-  const about = findCompany(typed, companies);
+  const { company: about, missing } = readQuestion(typed, companies);
+  // A name we know is answered at once. For one we have never heard of, wait for Enter:
+  // half a name looks the same.
+  const gap = missing && (missing.instead.length > 0 || asked === typed) ? missing : undefined;
+  const instead = gap && (gap.instead.length > 0 ? gap.instead : POPULAR);
   const lastWord = typed.split(/\s+/).at(-1) ?? "";
-  const chips = !about && lastWord.length > 1 ? suggest(lastWord, companies, 4) : [];
+  const chips = !about && !gap && lastWord.length > 1 ? suggest(lastWord, companies, 4).filter((company) => !company.instead) : [];
   // Only a company's name, with no question: open its page without asking anything.
   const onlyName = about && [about.name, about.ticker, about.ticker.replace(".NS", "")].some((name) => name.toLowerCase() === typed.toLowerCase());
 
-  function finish(company: Listed) {
-    setText(`${text.slice(0, text.lastIndexOf(lastWord))}${company.name} `);
+  function finish(name: string) {
+    setText(`${text.slice(0, text.lastIndexOf(lastWord))}${name} `);
+    box.current?.focus();
+  }
+
+  // Puts a covered company in place of the one that isn't, and keeps the question.
+  function swap(name: string) {
+    const place = gap ? text.toLowerCase().indexOf(gap.name.toLowerCase()) : -1;
+    setText(place < 0 ? `${name} ` : `${text.slice(0, place)}${name}${text.slice(place + gap!.name.length)}`);
     box.current?.focus();
   }
 
@@ -33,6 +49,7 @@ export function AskBox({ companies, autoFocus = false, start = "" }: { companies
         event.preventDefault();
         if (!typed) return box.current?.focus();
         if (about) router.push(researchLink(about.ticker, onlyName ? undefined : typed));
+        else if (missing) setAsked(typed);
         else openPalette(typed); // asks which company
       }}
     >
@@ -44,7 +61,7 @@ export function AskBox({ companies, autoFocus = false, start = "" }: { companies
           value={text}
           onChange={(event) => setText(event.target.value)}
           maxLength={300}
-          placeholder="Ask about any Nifty 50 company…"
+          placeholder="Search or ask about a company"
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent py-2 text-base placeholder:text-faint focus:outline-none sm:text-lg"
         />
@@ -63,11 +80,12 @@ export function AskBox({ companies, autoFocus = false, start = "" }: { companies
             {onlyName ? "Opens" : "Asks about"} <span className="text-foreground">{about.name}</span>
           </p>
         )}
-        {chips.map((company) => (
+        {gap && <p className="w-full text-muted">{notCovered(gap.name, [])} Try one of these:</p>}
+        {(instead ?? chips).map((company) => (
           <button
             key={company.ticker}
             type="button"
-            onClick={() => finish(company)}
+            onClick={() => (gap ? swap(company.name) : finish(company.name))}
             className="rounded-full border border-line-strong px-3 py-1 text-muted transition-colors hover:border-faint hover:text-foreground"
           >
             {company.name}

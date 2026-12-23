@@ -1,37 +1,36 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { searchDocuments } from "@/lib/agent/documents";
-import { getDb } from "@/lib/data/db";
-import { SOURCE, cleanTicker, notFound, tickerInput } from "./shared";
+import { findCompany, suggest } from "@/lib/browser/find-company";
+import { getCompanyList } from "@/lib/data/companies";
+import { POPULAR } from "@/lib/data/examples";
+import { notCovered } from "@/lib/format";
+import { cleanTicker, notFound, tickerInput } from "./shared";
 
-// Finding things: a company by name, or what a company said in its documents.
+// Finding things: another company by name, or what a company said in its documents.
 
 export const search_company = tool({
   description:
-    "Find a company's ticker by name. Also returns notes: data warnings to mention if they affect the answer. If nothing matches, returns every company that can be researched.",
+    "Checks whether another company can be researched, and gives its ticker. Use it when a question names a company other than the one you were given. If covered is false, use the reply it returns.",
   inputSchema: z.object({
-    query: z.string().describe("Company name or ticker, for example Titan"),
+    query: z.string().max(80).describe("The company's name, for example HDFC Bank"),
+    given: z.string().max(20).describe("The ticker of the company you were given, so it isn't suggested"),
   }),
-  execute: async ({ query }) => {
-    const sql = getDb();
-    // Ignore spaces and punctuation, so "Dr Reddy" finds "Dr. Reddy's".
-    const text = query.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const matches = text
-      ? await sql`
-          select ticker, name, sector, notes, cardinality(peer_group) > 0 as can_research
-          from companies
-          where regexp_replace(lower(name || ' ' || ticker), '[^a-z0-9]', '', 'g')
-                like ${`%${text}%`}
-          order by ticker = ${cleanTicker(query)} desc, can_research desc, name
-          limit 5`
-      : [];
-    const [latest] = await sql`select max(as_of)::text as as_of from snapshots`;
-    const answer = { matches, source: SOURCE, as_of: latest.as_of };
-    if (matches.length > 0) return answer;
-
-    const all = await sql`
-      select ticker, name from companies where cardinality(peer_group) > 0 order by name`;
-    return { ...answer, all_companies: all.map((c) => `${c.name} (${c.ticker})`) };
+  execute: async ({ query, given }) => {
+    // The same list and matching as the site's search boxes, so they always agree.
+    const list = await getCompanyList();
+    const name = query.trim();
+    const company = findCompany(name, list) ?? suggest(name, list, 1)[0];
+    if (company && !company.instead) {
+      return { covered: true, ticker: company.ticker, name: company.name, sector: company.sector };
+    }
+    const similar = company?.instead?.length ? company.instead : POPULAR;
+    const instead = similar.filter((other) => other.ticker !== cleanTicker(given));
+    return {
+      covered: false,
+      reply: notCovered(company?.name ?? name, instead.map((other) => other.name)),
+      next: "If the question is only about that company, answer with the reply and nothing else. If it also asks about the company you were given, look that one up with the other tools now, before writing.",
+    };
   },
 });
 

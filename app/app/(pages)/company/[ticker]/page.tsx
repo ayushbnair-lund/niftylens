@@ -12,25 +12,27 @@ import { PeerTable } from "@/components/charts/PeerTable";
 import { PriceChart } from "@/components/charts/PriceChart";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { YearChart, type ChartFormat } from "@/components/charts/YearChart";
+import { NotCovered } from "@/components/shared/NotCovered";
 import { getCompany, getFullYears, getOverview, getPrices } from "@/lib/data/companies";
 import { getDcf } from "@/lib/data/dcf";
 import { getDocuments } from "@/lib/agent/documents";
 import { crore, niceDate, percent, rupees, times } from "@/lib/format";
-import { researchLink } from "@/lib/links";
+import { type Kind } from "@/lib/kinds";
+import { companyLink, researchLink } from "@/lib/links";
 import { comparePeers } from "@/lib/agent/tools";
 
 type Props = PageProps<"/app/company/[ticker]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = await getCompany(decodeURIComponent((await params).ticker).toUpperCase());
-  if (!company) return { title: "Not covered" };
+  if (!company) return { title: "Not covered yet" };
   return {
     title: company.name,
-    description: `${company.name}: share price, yearly accounts, ratios, peers, valuation and company documents, each with its source and date.`,
+    description: `${company.name}: share price, yearly accounts, ratios, peers and valuation, each with its source and date.`,
   };
 }
 
-const RATIOS: Record<"company" | "lender", [key: string, title: string, format: ChartFormat][]> = {
+const RATIOS: Record<Kind, [key: string, title: string, format: ChartFormat][]> = {
   company: [
     ["revenue_growth", "Revenue growth", "percent"],
     ["pat_growth", "Net profit growth", "percent"],
@@ -42,11 +44,31 @@ const RATIOS: Record<"company" | "lender", [key: string, title: string, format: 
     ["debt_to_equity", "Debt to equity", "times"],
     ["asset_turnover", "Asset turnover", "times"],
   ],
-  lender: [
+  bank: [
     ["nii_growth", "Net interest income growth", "percent"],
     ["loan_growth", "Loan growth", "percent"],
     ["pat_growth", "Net profit growth", "percent"],
     ["nim", "Net interest margin, on all assets", "percent"],
+    ["roa", "Return on assets (ROA)", "percent"],
+    ["roe", "Return on equity (ROE)", "percent"],
+    ["equity_to_assets", "Equity to assets", "percent"],
+  ],
+  nbfc: [
+    ["revenue_growth", "Total income growth", "percent"],
+    ["loan_growth", "Loan growth", "percent"],
+    ["pat_growth", "Net profit growth", "percent"],
+    ["nim", "Net interest margin, on all assets", "percent"],
+    ["net_margin", "Net margin", "percent"],
+    ["roa", "Return on assets (ROA)", "percent"],
+    ["roe", "Return on equity (ROE)", "percent"],
+    ["equity_to_assets", "Equity to assets", "percent"],
+    ["debt_to_equity", "Debt to equity", "times"],
+  ],
+  insurer: [
+    ["revenue_growth", "Total income growth", "percent"],
+    ["pat_growth", "Net profit growth", "percent"],
+    ["net_margin", "Net margin", "percent"],
+    ["claims_to_income", "Claims and benefits, share of income", "percent"],
     ["roa", "Return on assets (ROA)", "percent"],
     ["roe", "Return on equity (ROE)", "percent"],
     ["equity_to_assets", "Equity to assets", "percent"],
@@ -65,19 +87,7 @@ export default function CompanyPage({ params }: Props) {
 
 async function Profile({ ticker }: { ticker: string }) {
   const company = await getCompany(ticker);
-  if (!company) {
-    return (
-      <>
-        <h1 className="text-4xl">That company isn&apos;t covered</h1>
-        <p className="mt-3 max-w-[60ch] text-muted">
-          NiftyLens covers most of the Nifty 50. A few are left out because their public data is incomplete or wrong.
-        </p>
-        <Link href="/app/companies" className="mt-6 inline-block rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-faint">
-          Browse companies
-        </Link>
-      </>
-    );
-  }
+  if (!company) return <NotCovered ticker={ticker} link={companyLink} />;
   const [overview, prices, years, peers, dcf, documents] = await Promise.all([
     getOverview(ticker),
     getPrices(ticker),
@@ -102,6 +112,33 @@ async function Profile({ ticker }: { ticker: string }) {
 
   const show = (value: number | null | undefined, text: (value: number) => string) => (value == null ? "n/a" : text(value));
   const ratio = (key: string) => latest?.figures[key];
+  const inTimes = (value: number) => `${value.toFixed(2)}x`;
+  const extras: Record<Kind, [string, string][]> = {
+    company: [
+      ["EV/EBITDA", show(overview?.ev_ebitda, times)],
+      ["EBITDA margin", show(ratio("ebitda_margin"), percent)],
+      ["Return on equity", show(ratio("roe"), percent)],
+      ["Debt to equity", show(ratio("debt_to_equity"), inTimes)],
+    ],
+    bank: [
+      ["Net interest margin", show(ratio("nim"), percent)],
+      ["Return on assets", show(ratio("roa"), percent)],
+      ["Return on equity", show(ratio("roe"), percent)],
+      ["Equity to assets", show(ratio("equity_to_assets"), percent)],
+    ],
+    nbfc: [
+      ["Net interest margin", show(ratio("nim"), percent)],
+      ["Return on assets", show(ratio("roa"), percent)],
+      ["Return on equity", show(ratio("roe"), percent)],
+      ["Debt to equity", show(ratio("debt_to_equity"), inTimes)],
+    ],
+    insurer: [
+      ["Net margin", show(ratio("net_margin"), percent)],
+      ["Claims, share of income", show(ratio("claims_to_income"), percent)],
+      ["Return on equity", show(ratio("roe"), percent)],
+      ["Equity to assets", show(ratio("equity_to_assets"), percent)],
+    ],
+  };
   const stats: [string, string][] = overview
     ? [
         ["Market cap", show(overview.market_cap_cr, crore)],
@@ -109,19 +146,7 @@ async function Profile({ ticker }: { ticker: string }) {
         ["Dividend yield", show(overview.dividend_yield, percent)],
         ["P/E", show(overview.pe, times)],
         ["P/B", show(overview.pb, times)],
-        ...((kind === "lender"
-          ? [
-              ["Net interest margin", show(ratio("nim"), percent)],
-              ["Return on assets", show(ratio("roa"), percent)],
-              ["Return on equity", show(ratio("roe"), percent)],
-              ["Equity to assets", show(ratio("equity_to_assets"), percent)],
-            ]
-          : [
-              ["EV/EBITDA", show(overview.ev_ebitda, times)],
-              ["EBITDA margin", show(ratio("ebitda_margin"), percent)],
-              ["Return on equity", show(ratio("roe"), percent)],
-              ["Debt to equity", show(ratio("debt_to_equity"), (value) => `${value.toFixed(2)}x`)],
-            ]) as [string, string][]),
+        ...extras[kind],
       ]
     : [];
 
@@ -195,7 +220,7 @@ async function Profile({ ticker }: { ticker: string }) {
       content:
         documents.length === 0 ? (
           <p className="max-w-[60ch] text-muted">
-            No documents. {name}&apos;s website doesn&apos;t allow automatic downloads, or its links don&apos;t work.
+            There are no earnings calls or annual reports to search for {name} yet, so the agent answers from its figures.
           </p>
         ) : (
           <>

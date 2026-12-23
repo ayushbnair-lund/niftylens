@@ -3,12 +3,13 @@
 import { ChevronRight } from "lucide-react";
 import { Fragment, useState } from "react";
 import type { FullYear } from "@/lib/data/companies";
+import type { Kind } from "@/lib/kinds";
 
 // Four years of accounts. Each main line opens to show the lines behind it.
 
 type Group = { label: string; key: string; lines: [label: string, key: string][] };
 
-const GROUPS: Record<"company" | "lender", Group[]> = {
+const GROUPS: Record<Kind, Group[]> = {
   company: [
     { label: "Revenue", key: "revenue_cr", lines: [["EBITDA", "ebitda_cr"], ["Operating profit (EBIT)", "ebit_cr"], ["Net profit", "net_income_cr"]] },
     {
@@ -18,13 +19,21 @@ const GROUPS: Record<"company" | "lender", Group[]> = {
     },
     { label: "Free cash flow", key: "fcf_cr", lines: [["Cash from operations", "cfo_cr"], ["Capital spending", "capex_cr"]] },
   ],
-  lender: [
+  bank: [
     { label: "Net interest income", key: "nii_cr", lines: [["Interest income", "interest_income_cr"], ["Net profit", "net_income_cr"]] },
     { label: "Total assets", key: "total_assets_cr", lines: [["Loans", "loans_cr"], ["Shareholders' equity", "total_equity_cr"], ["Total debt", "total_debt_cr"]] },
   ],
+  nbfc: [
+    { label: "Total income", key: "revenue_cr", lines: [["Net interest income", "nii_cr"], ["Net profit", "net_income_cr"]] },
+    { label: "Total assets", key: "total_assets_cr", lines: [["Loans", "loans_cr"], ["Shareholders' equity", "total_equity_cr"], ["Total debt", "total_debt_cr"]] },
+  ],
+  insurer: [
+    { label: "Total income", key: "revenue_cr", lines: [["Claims and benefits", "claims_cr"], ["Net profit", "net_income_cr"]] },
+    { label: "Total assets", key: "total_assets_cr", lines: [["Shareholders' equity", "total_equity_cr"], ["Total debt", "total_debt_cr"]] },
+  ],
 };
 
-export function Statements({ years, kind }: { years: FullYear[]; kind: "company" | "lender" }) {
+export function Statements({ years, kind }: { years: FullYear[]; kind: Kind }) {
   const groups = GROUPS[kind];
   const [open, setOpen] = useState<string[]>([groups[0].key]);
   const cells = (key: string, style: string) =>

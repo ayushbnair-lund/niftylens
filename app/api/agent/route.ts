@@ -1,6 +1,9 @@
 import { isStepCount, streamText, type LanguageModel } from "ai";
 import { unmatchedCitations, unmatchedNumbers } from "@/lib/agent/check";
+import { otherCompany } from "@/lib/browser/find-company";
+import { getCompanyList, getUncovered } from "@/lib/data/companies";
 import { getDb } from "@/lib/data/db";
+import { POPULAR } from "@/lib/data/examples";
 import { backupModel, model } from "@/lib/agent/model";
 import { systemPrompt } from "@/lib/agent/prompt";
 import {
@@ -9,6 +12,8 @@ import {
 import { summarize } from "@/lib/agent/summary";
 import { documentLinks } from "@/lib/agent/documents";
 import { tools } from "@/lib/agent/tools";
+import { notCovered } from "@/lib/format";
+import { type Kind, KIND_NAMES, isFinancial } from "@/lib/kinds";
 import type { AgentEvent, SavedRun, Step } from "@/lib/types";
 
 // Agent endpoint: POST /api/agent with { ticker, question, after }. "after" lists the
@@ -68,7 +73,8 @@ async function runModel(
       const step: Step = {
         id: part.toolCallId,
         tool: part.toolName,
-        input: Object.values(part.input as object).join(", "),
+        // "given" only tells the search which company to leave out, so visitors needn't see it.
+        input: Object.entries(part.input as object).flatMap(([name, value]) => (name === "given" ? [] : value)).join(", "),
       };
       steps.push(step);
       send({ type: "step", step });
@@ -177,9 +183,13 @@ export async function POST(request: Request) {
   }
 
   const [company] = await getDb()`
-    select name, kind, notes from companies
-    where ticker = ${ticker} and cardinality(peer_group) > 0`;
-  if (!company) return refuse("That company isn't covered.", 404);
+    select name, kind, notes, exists (select from documents where ticker = companies.ticker) as has_documents
+    from companies where ticker = ${ticker} and covered`;
+  if (!company) {
+    const known = await getUncovered(ticker);
+    const instead = known?.instead?.length ? known.instead : POPULAR;
+    return refuse(notCovered(known?.name ?? "That company", instead.map((other) => other.name)), 404);
+  }
 
   // Earlier answers come from our own database, never from the browser, so nobody
   // can slip in words or numbers the agent didn't write.
@@ -203,9 +213,13 @@ export async function POST(request: Request) {
     }
   }
 
+  // The AI sometimes misses that a name is another company, so the code points it out.
+  const other = otherCompany(question, ticker, await getCompanyList());
   // Giving the agent the basics now saves it a lookup.
   const prompt = [
-    `Company: ${company.name} (${ticker})${company.kind === "lender" ? ", a bank or NBFC" : ""}`,
+    `Company: ${company.name} (${ticker})${isFinancial(company.kind) ? `. Kind: ${KIND_NAMES[company.kind as Kind]}` : ""}`,
+    ...(other ? [`The question mentions "${other}". If that is a brand, product, person or part of ${company.name}, ignore this line. If it is a separate company, call search_company for it first.`] : []),
+    `Documents to search: ${company.has_documents ? "earnings calls and an annual report" : "none"}`,
     `Data notes: ${company.notes.join(" ") || "none"}`,
     ...(earlier.length > 0
       ? [

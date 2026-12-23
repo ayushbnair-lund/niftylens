@@ -3,17 +3,18 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { CompanyTable } from "@/components/companies/CompanyTable";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { getCompanies, getDataStatus } from "@/lib/data/companies";
+import { getCompanies, getCompanyList, getPriceDate } from "@/lib/data/companies";
 
 export const metadata: Metadata = {
   title: "Companies",
-  description: "Compare the Nifty 50 companies NiftyLens covers by size, valuation, returns and growth.",
+  description: "Search, sort and filter Indian companies by size, valuation, returns and growth.",
 };
 
 async function Companies() {
   await connection(); // read the database on each visit, not when the site is built
-  const [companies, { date }] = await Promise.all([getCompanies(), getDataStatus()]);
-  return <CompanyTable companies={companies} day={date.replaceAll(" ", "-").toLowerCase()} />;
+  const [companies, names, date] = await Promise.all([getCompanies(), getCompanyList(), getPriceDate()]);
+  const missing = names.filter((company) => company.instead);
+  return <CompanyTable companies={companies} missing={missing} day={date.replaceAll(" ", "-").toLowerCase()} />;
 }
 
 // Every company in one table ("/app/companies"), to search, filter and sort.

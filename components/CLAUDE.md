@@ -20,16 +20,17 @@ One folder per part of the site. `docs/UI_SPEC.md` is the full design brief and 
 - Matches Ayush's portfolio (ayush-nair-portfolio.vercel.app): near-black #08090A, one orange #FF6B35, Cabinet Grotesk headlines, Geist text, Geist Mono for numbers. Colours are at the top of `app/globals.css`.
 - Green and red mean gains, losses, pass and fail, and nothing else.
 - Orange is only for things that are live, clickable or data. Chart shapes use a slightly darker orange (#EC6A2C). Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
+- Never show how many companies are covered, or an index name. A company outside the coverage gets `shared/NotCovered.tsx` on a page, or the `notCovered` sentence in a search box, always with similar companies to try.
 - "Download as PDF" via print styles.
 - A footer disclaimer on every page: "Educational project. Not investment advice."
 
 ## Front page
-- The front page is the show and the app is the tool: big animation belongs on the front page only. Everything on it is real: prices, counts, saved runs. Each animation has a still version for people who ask for less motion.
+- The front page is the show and the app is the tool: big animation belongs on the front page only. Everything on it is real: prices, test scores, saved runs. Each animation has a still version for people who ask for less motion.
 - `three` stays at 0.182: newer versions make `@react-three/fiber` print a warning in the browser.
 
 ## Research screen
 - Research page shows a live timeline of agent steps: tool name, inputs, a one-line result summary, and time taken. This transparency is the main thing recruiters should notice.
-- Final note rendered as markdown, with charts for revenue, EBITDA margin and ROE over 4 years, a peer comparison table, and the DCF with its assumptions and grid. Lenders get net interest income and margin instead of revenue and EBITDA margin.
+- Final note rendered as markdown, with charts for revenue, EBITDA margin and ROE over 4 years, a peer comparison table, and the DCF with its assumptions and grid. Banks, NBFCs and insurers get their own four figures (`lib/kinds.ts`).
 - In a note, each "(Source: ...)" the agent wrote is shown as a small number. Pointing at it shows the source and date, and clicking it opens the Sources tab at that source. A printout lists the sources at the end. The agent still writes sources in full, and the checks read that text.
 - Each step can be opened to see exactly what the tool returned.
 - Follow-up questions carry on the conversation. The browser sends only the codes of the earlier answers, and the server reads those answers from the database, so nobody can slip in made-up ones.
@@ -38,5 +39,6 @@ One folder per part of the site. `docs/UI_SPEC.md` is the full design brief and 
 
 ## Company profile and market map
 - "Download these figures as Excel": live formulas, with the pipeline's answers saved in them.
+- The market map, ticker tape and mountains show only the largest companies: more would be unreadable or slow.
 - The market map uses darker shades (`--map-...`) so white text is readable. They were checked for colour-blind readers.
 - "What is it worth?" shows the 52-week range, peer fair value and DCF on one scale against today's price.

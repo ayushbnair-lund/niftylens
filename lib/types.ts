@@ -1,4 +1,12 @@
-// Shapes shared by the agent endpoint and the research page.
+// Shapes used on both the server and the visitor's device.
+
+export type Company = { ticker: string; name: string; sector: string };
+
+// A name in the search boxes. "instead" is only there for a company we know of but can't
+// show yet: a few similar ones to try. People can research the rest.
+export type Listed = Company & { instead?: { ticker: string; name: string }[] };
+
+// --- The agent endpoint and the research page
 
 // One line in the live timeline.
 export type Step = {

@@ -1,5 +1,5 @@
 import { cacheLife } from "next/cache";
-import { getCompanies, getDataStatus, getFullYears, getHills, getOverview } from "@/lib/data/companies";
+import { getCompanies, getFullYears, getHills, getOverview, getPriceDate } from "@/lib/data/companies";
 import { getDb } from "@/lib/data/db";
 import { getDcf } from "@/lib/data/dcf";
 import { searchDocuments } from "@/lib/agent/documents";
@@ -10,6 +10,7 @@ import { getExample } from "@/lib/agent/runs";
 // before anyone visits, so it opens at once. "use cache" keeps a copy and reads the
 // database again about once an hour.
 
+const SHOWN = 45; // companies in the moving prices and the mountains. More would only be heavier
 const POINTS = 96; // along each mountain ridge
 const SEARCH = { ticker: "BEL.NS", query: "order book position of the Company" };
 
@@ -18,9 +19,8 @@ export async function getLanding() {
   cacheLife("hours");
 
   const [featured] = EXAMPLES;
-  const [status, documents, companies, run, years, overview, dcf, ridges, hills, pages] = await Promise.all([
-    getDataStatus(),
-    countDocuments(),
+  const [date, companies, run, years, overview, dcf, ridges, hills, pages] = await Promise.all([
+    getPriceDate(),
     getCompanies(),
     getExample(featured.ticker, featured.question),
     getFullYears(featured.ticker),
@@ -30,11 +30,11 @@ export async function getLanding() {
     getHills(),
     searchDocuments(SEARCH.ticker, SEARCH.query),
   ]);
+  const largest = companies.sort((a, b) => (b.market_cap_cr ?? 0) - (a.market_cap_cr ?? 0)).slice(0, SHOWN);
   return {
     featured,
-    status,
-    documents,
-    tape: companies.map(({ ticker, name, price, change }) => ({ ticker, name, price, change })),
+    date,
+    tape: largest.map(({ ticker, name, price, change }) => ({ ticker, name, price, change })),
     run,
     latest: years.at(-1),
     overview,
@@ -45,31 +45,25 @@ export async function getLanding() {
   };
 }
 
-async function countDocuments() {
-  const [row] = await getDb()`
-    select count(*) filter (where kind = 'concall')::int as calls,
-           count(*) filter (where kind = 'annual_report')::int as reports
-    from documents`;
-  return row as { calls: number; reports: number };
-}
-
 // The mountains behind the headline: one ridge per company, the largest first. Each
-// is five years of its share price, cut into 96 equal stretches. The lowest point of
+// is two years of its share price, cut into 96 equal stretches. The lowest point of
 // each becomes 0 and the highest 255.
 async function getRidges() {
   const rows = await getDb()`
+    with largest as (
+      select ticker, market_cap_cr from companies
+      join lateral (select market_cap_cr from snapshots s where s.ticker = companies.ticker order by as_of desc limit 1) size on true
+      where covered order by market_cap_cr desc nulls last limit ${SHOWN}
+    )
     select array_agg(average order by stretch) as prices
     from (
       select ticker, stretch, avg(close) as average
       from (
         select ticker, close, ntile(${POINTS}::int) over (partition by ticker order by date) as stretch
-        from price_history
+        from price_history join largest using (ticker)
       ) days
       group by ticker, stretch
-    ) stretches
-    join lateral (
-      select market_cap_cr from snapshots s where s.ticker = stretches.ticker order by as_of desc limit 1
-    ) size on true
+    ) stretches join largest using (ticker)
     group by ticker, market_cap_cr
     having count(*) = ${POINTS}
     order by market_cap_cr desc nulls last`;

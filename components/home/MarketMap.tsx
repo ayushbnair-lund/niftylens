@@ -8,8 +8,8 @@ import type { CompanyRow } from "@/lib/data/companies";
 import { crore, rupees, signedPercent } from "@/lib/format";
 import { companyLink } from "@/lib/links";
 
-// The market map. Each tile is a company: the bigger the tile, the more the company is
-// worth. Tiles are grouped by sector and coloured by the day's price change, or by how
+// The market map. Each tile is one of the largest companies: the bigger the tile, the more
+// the company is worth. Tiles are grouped by sector and coloured by the day's price change, or by how
 // the price compares with what similar companies trade at.
 
 const MODES = {
@@ -80,6 +80,8 @@ export function MarketMap({ rows, day }: { rows: CompanyRow[]; day: string }) {
   const known = rows.flatMap((row) => row[mode] ?? []);
   const above = known.filter((value) => value >= 0.0005).length;
   const below = known.filter((value) => value <= -0.0005).length;
+  const more = (up: string, down: string) =>
+    above === below ? `As many ${up} as ${down}.` : above > below ? `More ${up} than ${down}.` : `More ${down} than ${up}.`;
   const { label, low, high, up, down } = MODES[mode];
 
   return (
@@ -89,8 +91,8 @@ export function MarketMap({ rows, day }: { rows: CompanyRow[]; day: string }) {
           <h2 className="text-lg font-semibold tracking-tight">Market map</h2>
           <p className="mt-1 text-sm text-muted" aria-live="polite">
             {mode === "change"
-              ? `${day}: ${above} rose, ${below} fell. Bigger tiles are bigger companies.`
-              : `${above} cost more than similar companies suggest, ${below} cost less.`}
+              ? `The largest companies on ${day}. ${more("rose", "fell")}`
+              : `The largest companies. ${more("cost more than similar companies suggest", "cost less")}`}
           </p>
         </div>
         <div role="group" aria-label="Colour the map by" className="flex rounded-full border border-line-strong p-1 text-sm">

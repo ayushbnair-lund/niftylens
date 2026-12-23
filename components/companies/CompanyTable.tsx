@@ -7,8 +7,11 @@ import { DropdownMenu } from "radix-ui";
 import { useState } from "react";
 import { Change } from "@/components/shared/Change";
 import type { CompanyRow } from "@/lib/data/companies";
-import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
+import { POPULAR } from "@/lib/data/examples";
+import { readQuestion, suggest } from "@/lib/browser/find-company";
+import { crore, notCovered, percent, rupees, signedPercent, times } from "@/lib/format";
 import { companyLink } from "@/lib/links";
+import type { Listed } from "@/lib/types";
 
 // The screener on the Companies page. Search or pick a sector to filter, click a
 // heading to sort, choose which columns to see, and download what is shown.
@@ -35,17 +38,18 @@ const COLUMNS: { key: Figure; label: string; show: (value: number) => string; fi
 
 type SortKey = "name" | Figure;
 
-export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day: string }) {
+const PAGE = 60; // rows shown before "Show more", so the page stays quick
+
+export function CompanyTable({ companies, missing, day }: { companies: CompanyRow[]; missing: Listed[]; day: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [sector, setSector] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "market_cap_cr", down: true });
+  const [shown, setShown] = useState(PAGE);
   const [chosen, setChosen] = useState<Figure[]>(COLUMNS.filter((column) => column.first).map((column) => column.key));
 
   const columns = COLUMNS.filter((column) => chosen.includes(column.key));
-  const sectors = [...new Set(companies.map((company) => company.sector))]
-    .map((name) => ({ name, count: companies.filter((company) => company.sector === name).length }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const sectors = [...new Set(companies.map((company) => company.sector))].sort();
   const text = query.trim().toLowerCase();
   const matches = companies
     .filter((company) => !sector || company.sector === sector)
@@ -56,6 +60,10 @@ export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day:
       const order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
       return sort.down ? -order : order;
     });
+
+  // Nothing found: is it a company that isn't covered yet?
+  const unknown = matches.length === 0 && !sector ? suggest(query, missing, 1)[0] : undefined;
+  const gap = unknown ? { name: unknown.name, instead: unknown.instead! } : matches.length === 0 && !sector ? readQuestion(query, missing).missing : undefined;
 
   // The first click on a figure shows the highest first. A second click flips it.
   function sortBy(key: SortKey) {
@@ -104,7 +112,7 @@ export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day:
           type="search"
           aria-label="Search companies"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }}
           placeholder="Search by name, ticker or sector"
           autoComplete="off"
           className="w-full min-w-0 rounded-full border border-line-strong bg-surface px-5 py-2 transition-colors placeholder:text-faint focus:border-accent focus:outline-none sm:w-auto sm:flex-1"
@@ -140,24 +148,21 @@ export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day:
       </div>
 
       <div role="group" aria-label="Sector" className="mt-3 flex gap-2 overflow-x-auto pb-1 md:flex-wrap">
-        {[{ name: "", count: companies.length }, ...sectors].map(({ name, count }) => (
+        {["", ...sectors].map((name) => (
           <button
             key={name}
             type="button"
             aria-pressed={sector === name}
-            onClick={() => setSector(sector === name ? "" : name)}
+            onClick={() => { setSector(sector === name ? "" : name); setShown(PAGE); }}
             className="shrink-0 rounded-full border border-line px-3 py-1 text-[13px] text-muted transition-colors hover:border-line-strong hover:text-foreground aria-pressed:border-foreground aria-pressed:text-foreground"
           >
-            {name || "All"} <span className="font-mono text-xs text-faint">{count}</span>
+            {name || "All"}
           </button>
         ))}
       </div>
 
-      <p aria-live="polite" className="mt-5 text-sm text-muted">
-        {matches.length} of {companies.length} companies
-      </p>
       {/* The table scrolls inside its own box, so the headings and names stay in view. */}
-      <div tabIndex={0} role="region" aria-label="Companies" className="mt-2 overflow-auto md:max-h-[calc(100dvh-12rem)]">
+      <div tabIndex={0} role="region" aria-label="Companies" className="mt-5 overflow-auto md:max-h-[calc(100dvh-12rem)]">
         <table className="w-full border-separate border-spacing-0 text-right text-sm tabular-nums">
           <thead className="text-xs text-muted">
             <tr>
@@ -166,7 +171,7 @@ export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day:
             </tr>
           </thead>
           <tbody>
-            {matches.map((company) => (
+            {matches.slice(0, shown).map((company) => (
               <tr key={company.ticker} onClick={() => router.push(companyLink(company.ticker))} className="group cursor-pointer">
                 <th scope="row" className="sticky left-0 max-w-44 border-b border-line bg-background py-2 pr-4 text-left font-normal transition-colors group-hover:bg-surface sm:max-w-none">
                   {/* The whole row can be clicked. This link is for the keyboard, and to open a new tab. */}
@@ -186,10 +191,20 @@ export function CompanyTable({ companies, day }: { companies: CompanyRow[]; day:
             ))}
           </tbody>
         </table>
-        {matches.length === 0 && <p className="py-10 text-muted">No company matches. Try a shorter word, or another sector.</p>}
+        {matches.length === 0 && (
+          <p role="status" className="py-10 text-muted">
+            {gap ? notCovered(gap.name, (gap.instead.length > 0 ? gap.instead : POPULAR).map((other) => other.name)) : "No company matches. Try a shorter word, or another sector."}
+          </p>
+        )}
+        {matches.length > shown && (
+          <button type="button" onClick={() => setShown(shown + PAGE)} className={`${button} sticky left-0 my-4`}>
+            Show more
+          </button>
+        )}
       </div>
       <p className="mt-4 max-w-[80ch] text-xs leading-5 text-muted">
-        Margin is EBITDA margin, or net interest margin for banks and NBFCs. Growth is of revenue, or of net interest income.
+        Margin is EBITDA margin for most companies, net interest margin for banks and NBFCs, and net margin for insurers. Growth
+        is of revenue or total income, or of net interest income for banks.
         Price vs peers compares the price with the middle of the peer fair value range. It isn&apos;t a price target. n/a means
         there is no fair figure, such as a P/E for a company making a loss.
       </p>

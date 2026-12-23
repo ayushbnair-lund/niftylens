@@ -15,7 +15,7 @@ export function FootballField({ overview, dcf, brief = false }: { overview: Over
     ...(methods.length === 0
       ? [{ name: "Peer multiples", hint: "Priced like similar companies", low: overview.fair_value_low, mid: fair_value_mid, high: overview.fair_value_high }]
       : []),
-    // Banks and NBFCs have no DCF at all, so they get no row for it.
+    // Banks, NBFCs and insurers have no DCF at all, so they get no row for it.
     ...(dcf ? [{ name: "Discounted cash flow", hint: "What its future cash is worth", low: dcf.value_low, mid: dcf.value_mid, high: dcf.value_high }] : []),
   ];
   const highest = Math.max(price, ...rows.map((row) => row.high ?? 0)) * 1.06;

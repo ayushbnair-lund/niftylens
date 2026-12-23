@@ -6,13 +6,17 @@ import { useRouter } from "next/navigation";
 import { Dialog } from "radix-ui";
 import { useEffect, useState } from "react";
 import { PAGES } from "@/components/shell/pages";
-import { findCompany, suggest, type Listed } from "@/lib/browser/find-company";
+import { readQuestion, suggest } from "@/lib/browser/find-company";
+import { POPULAR } from "@/lib/data/examples";
+import { notCovered } from "@/lib/format";
+import type { Listed } from "@/lib/types";
 import { companyLink, researchLink } from "@/lib/links";
 import { onOpenPalette } from "@/lib/browser/palette";
 
 // The command palette: find a company, jump to a page, or type a question and press
 // Enter to ask the agent. If it can't tell which company a question is about, it
-// keeps the question and asks you to pick the company.
+// keeps the question and asks you to pick the company. For a company that isn't covered
+// yet, it says so and offers similar ones.
 
 const item =
   "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm data-[selected=true]:bg-surface-2";
@@ -52,11 +56,16 @@ export function CommandPalette({ companies }: { companies: Listed[] }) {
   }
 
   const typed = text.trim();
-  const about = findCompany(typed, companies);
-  const matches = typed ? suggest(typed, companies, question ? 45 : 6) : question ? companies : [];
+  const { company: about, missing } = readQuestion(typed, companies);
+  const found = typed ? suggest(typed, companies, question ? 45 : 6) : question ? companies.slice(0, 45) : [];
+  const matches = found.filter((company) => !company.instead);
   const pages = question ? [] : PAGES.filter(({ label }) => label.toLowerCase().includes(typed.toLowerCase()));
   // One word, or the name of a company or page, is a search. The rest is a question.
-  const canAsk = !question && /\s|\?/.test(typed) && matches.length === 0 && pages.length === 0;
+  const nothing = matches.length === 0 && pages.length === 0;
+  const unknown = found.find((company) => company.instead); // half of its name is enough
+  const gap = missing?.instead.length ? missing : !typed || !nothing ? undefined : unknown ? { name: unknown.name, instead: unknown.instead! } : missing;
+  const instead = gap && (gap.instead.length > 0 ? gap.instead : POPULAR).filter((other) => !matches.some((company) => company.ticker === other.ticker));
+  const canAsk = !question && !gap && /\s|\?/.test(typed) && nothing;
 
   function ask() {
     if (about) return go(researchLink(about.ticker, typed));
@@ -89,6 +98,22 @@ export function CommandPalette({ companies }: { companies: Listed[] }) {
               className="w-full border-b border-line bg-transparent px-4 py-4 placeholder:text-faint focus:outline-none"
             />
             <Command.List className="max-h-[min(24rem,60dvh)] overflow-y-auto overscroll-contain p-2">
+              {gap && <p role="status" className="px-3 pb-1 pt-3 text-sm text-muted">{notCovered(gap.name, [])}</p>}
+              {instead && instead.length > 0 && (
+                <Command.Group heading="Try one of these instead" className={group}>
+                  {instead.map((company) => (
+                    <Command.Item
+                      key={company.ticker}
+                      value={`instead ${company.ticker}`}
+                      onSelect={() => go(question ? researchLink(company.ticker, question) : companyLink(company.ticker))}
+                      className={item}
+                    >
+                      <span className="truncate">{company.name}</span>
+                      <span className="ml-auto shrink-0 font-mono text-xs text-muted">{company.ticker.replace(".NS", "")}</span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              )}
               {matches.length > 0 && (
                 <Command.Group heading="Companies" className={group}>
                   {matches.map((company) => (
@@ -124,11 +149,9 @@ export function CommandPalette({ companies }: { companies: Listed[] }) {
                   ))}
                 </Command.Group>
               )}
-              {typed && matches.length === 0 && !canAsk && pages.length === 0 && (
+              {typed && nothing && !canAsk && !gap && (
                 <p className="px-3 py-6 text-sm text-muted">
-                  {question
-                    ? `No match. The site covers ${companies.length} of the Nifty 50.`
-                    : "No company or page matches. Keep typing to ask it as a question."}
+                  {question ? "No company matches. Try its full name." : "No company or page matches. Keep typing to ask it as a question."}
                 </p>
               )}
             </Command.List>

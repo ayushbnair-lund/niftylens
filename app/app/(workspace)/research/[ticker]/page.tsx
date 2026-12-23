@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { FinancialCharts } from "@/components/charts/FinancialCharts";
 import { FootballField } from "@/components/charts/FootballField";
 import { PeerTable } from "@/components/charts/PeerTable";
 import { CompanyPane } from "@/components/research/CompanyPane";
 import { Workspace } from "@/components/research/Workspace";
+import { NotCovered } from "@/components/shared/NotCovered";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { getChartYears, getCompany, getOverview, getPrices } from "@/lib/data/companies";
 import { getDcf } from "@/lib/data/dcf";
+import { researchLink } from "@/lib/links";
 import { getExample, getSharedRun } from "@/lib/agent/runs";
 import { comparePeers } from "@/lib/agent/tools";
 
@@ -17,10 +18,10 @@ type Props = PageProps<"/app/research/[ticker]">;
 // The browser tab title, e.g. "Titan Company | NiftyLens".
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = await getCompany(decodeURIComponent((await params).ticker).toUpperCase());
-  if (!company) return { title: "Not covered" };
+  if (!company) return { title: "Not covered yet" };
   return {
     title: `Research ${company.name}`,
-    description: `Ask an AI agent about ${company.name}. It looks up the accounts, peers and filings, and gives a source for every number.`,
+    description: `Ask an AI agent about ${company.name}. It looks up the accounts, peers and valuation, and gives a source for every number.`,
   };
 }
 
@@ -63,13 +64,8 @@ async function Research({ ticker, asked, run, live }: { ticker: string; asked: s
   if (!company) {
     return (
       <div className="px-4 py-10 sm:px-6">
-        <h1 className="text-3xl">That company isn&apos;t covered</h1>
-        <p className="mt-3 max-w-[60ch] text-muted">
-          NiftyLens covers most of the Nifty 50. A few are left out because their public data is incomplete or wrong.
-        </p>
-        <Link href="/app/companies" className="mt-6 inline-block rounded-full border border-line-strong px-4 py-2 text-sm transition-colors hover:border-faint">
-          Browse companies
-        </Link>
+        <NotCovered ticker={ticker} link={(other) => researchLink(other)} />
+        <p className="mt-16 text-xs text-faint">Educational project. Not investment advice.</p>
       </div>
     );
   }
@@ -85,14 +81,14 @@ async function Research({ ticker, asked, run, live }: { ticker: string; asked: s
   ]);
   return (
     <Workspace
-      company={{ ticker, name: company.name, kind: company.kind }}
+      company={{ ticker, name: company.name, kind: company.kind, hasDocuments: company.has_documents }}
       asked={asked}
       example={example}
       run={run}
       live={live}
       shared={shared}
       profile={<CompanyPane company={company} overview={overview} prices={prices} latest={years.at(-1)} />}
-      charts={<FinancialCharts years={years} lender={company.kind === "lender"} />}
+      charts={<FinancialCharts years={years} kind={company.kind} />}
       peers={"error" in peers ? <p className="text-sm text-muted">No peer comparison for this company.</p> : <PeerTable data={peers} />}
       valuation={overview ? <FootballField overview={overview} dcf={dcf} /> : null}
     />

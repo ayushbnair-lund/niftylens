@@ -1,6 +1,7 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { getDb } from "@/lib/data/db";
+import { isFinancial } from "@/lib/kinds";
 import { SOURCE, cleanTicker, notFound, tickerInput } from "./shared";
 import { crore, percent, rupees, times, versus } from "./text";
 
@@ -25,7 +26,7 @@ export const get_snapshot = tool({
       market_cap: crore(row.market_cap_cr),
       pe_last_four_quarters: times(row.pe),
       pb: times(row.pb),
-      ev_ebitda: row.kind === "lender" ? "not used for lenders" : times(row.ev_ebitda),
+      ev_ebitda: isFinancial(row.kind) ? "not used for banks, NBFCs and insurers" : times(row.ev_ebitda),
       dividend_yield: percent(row.dividend_yield, 2),
       high_52w: rupees(row.high_52w),
       low_52w: rupees(row.low_52w),
@@ -39,16 +40,15 @@ const PERIODS = {
   "1m": "1 month",
   "6m": "6 months",
   "1y": "1 year",
-  "3y": "3 years",
-  "5y": "5 years",
+  "2y": "2 years",
 };
 
 export const get_price_history = tool({
   description:
-    "Share price over a period: start, end, change, highest and lowest close, and month-end prices (daily for 1m). Not adjusted for dividends or demergers.",
+    "Share price over a period: start, end, change, highest and lowest close, and month-end prices (daily for 1m). Up to 2 years: say so if asked about longer. Not adjusted for dividends or demergers.",
   inputSchema: z.object({
     ticker: tickerInput,
-    period: z.enum(["1m", "6m", "1y", "3y", "5y"]).default("1y"),
+    period: z.enum(["1m", "6m", "1y", "2y"]).default("1y"),
   }),
   execute: async (input) => {
     const ticker = cleanTicker(input.ticker);

@@ -1,6 +1,6 @@
 # NiftyLens
 
-An AI agent that researches Indian stocks. You pick an NSE-listed company and ask a question. The agent decides what to look up, then writes a short research note in which every number is sourced and dated. It can also search the company's earnings calls and annual report, and it links to the exact page.
+An AI agent that researches Indian stocks. You search for an NSE-listed company and ask a question. The agent decides what to look up, then writes a short research note in which every number is sourced and dated. For the largest companies it can also search earnings calls and annual reports, and it links to the exact page.
 
 **Live site: [niftylens-lilac.vercel.app](https://niftylens-lilac.vercel.app)**
 
@@ -15,13 +15,14 @@ AI models are good at explaining numbers and bad at remembering or calculating t
 - **Python calculates every figure in advance.** The AI only picks what to look up, and explains it.
 - **Code checks every note.** If a number or a cited page isn't in what the agent looked up, the note is rewritten or not shown as finished.
 - **You can see each step.** The page shows what the agent looked up, what came back and how long it took. Click any source number in a note to see where the figure came from.
-- **It is tested in public.** The agent passed all 32 test questions on 23 December 2026. Its answers vary a little from run to run, so expect some runs to score lower. The [Evals page](https://niftylens-lilac.vercel.app/app/evals) shows every answer and every step.
+- **It is tested in public.** The agent passed all 32 test questions in its last full run, on 23 December 2026. More have been added since, for smaller companies and insurers. Its answers vary a little from run to run, so expect some runs to score lower. The [Evals page](https://niftylens-lilac.vercel.app/app/evals) shows every answer and every step.
 
 ## What it can do
 
-- **Research notes** on 45 of the Nifty 50, including banks and NBFCs, which get their own ratios.
+- **Research notes** on listed Indian companies, large and small. Banks, NBFCs and insurers get their own ratios.
+- **Honest gaps:** if a company's data isn't good enough yet, the site says so and suggests similar ones.
 - **Follow-up questions** that carry on the same conversation.
-- **Company documents:** searches the last four earnings calls and the latest annual report.
+- **Company documents:** for the largest companies, searches the last four earnings calls and the latest annual report.
 - **Two valuations:** a range based on peers, and a DCF with every assumption shown.
 - **A market map, a screener and side-by-side comparison** of up to four companies.
 - **Excel download** with live formulas, so you can change the assumptions yourself.
@@ -31,8 +32,8 @@ AI models are good at explaining numbers and bad at remembering or calculating t
 
 ```mermaid
 flowchart LR
-    subgraph daily [Every weekday evening]
-        Y[Yahoo Finance] --> P[Python pipeline<br/>ratios, fair values, DCF]
+    subgraph daily [Prices every weekday, accounts every week]
+        Y[Yahoo Finance] --> P[Python pipeline<br/>ratios, fair values, DCF,<br/>data checks]
     end
     subgraph weekly [Every week]
         F[Earnings calls and<br/>annual reports] --> R[PDF reader]
@@ -48,7 +49,7 @@ flowchart LR
     D --> T
 ```
 
-Yahoo Finance often blocks or limits cloud servers, so data is downloaded once a day and stored, never fetched while someone waits. That also means every figure can be traced to a source and a date.
+Yahoo Finance often blocks or limits cloud servers, so data is downloaded on a schedule and stored, never fetched while someone waits. That also means every figure can be traced to a source and a date.
 
 | Part | Built with |
 | --- | --- |
@@ -64,8 +65,8 @@ The [Methodology page](https://niftylens-lilac.vercel.app/app/methodology) expla
 
 ## How it is tested
 
-- **Agent:** 32 questions on valuation, peers, trends, banks, company documents, missing data, and things it should refuse. Code looks up the right answers in the database, then checks each reply for the right figures, invented numbers, mixed-up rises and falls, unproven causes and investment advice.
-- **Data:** revenue and net income for Titan, TCS and Asian Paints were compared with Screener over 4 years. 23 of 24 figures were within 2%. The other was 2.1% lower, because Screener's net profit includes minority interest and this project's doesn't. Equity was compared for all 45 companies and matched within 1%.
+- **Agent:** questions on valuation, peers, trends, banks, insurers, company documents, missing data, and things it should refuse. Code looks up the right answers in the database, then checks each reply for the right figures, invented numbers, mixed-up rises and falls, unproven causes and investment advice.
+- **Data:** revenue and net income for Titan, TCS and Asian Paints were compared with Screener over 4 years. 23 of 24 figures were within 2%. The other was 2.1% lower, because Screener's net profit includes minority interest and this project's doesn't. Every company also passes automatic checks before it appears: complete accounts, a balance sheet that adds up, and a share count that fits.
 - **Formulas:** each one has unit tests, which run before every data update.
 
 ![The Evals page, showing 32 of 32 passed](docs/images/evals.png)
@@ -74,10 +75,11 @@ The [Methodology page](https://niftylens-lilac.vercel.app/app/methodology) expla
 
 - All figures come from Yahoo Finance, which can have gaps or mistakes. Known problems are shown as notes on each company's page.
 - Prices update once a day on weekdays, not live.
-- The agent has no news. For reasons it relies on what the company itself said, which may be one-sided. A few companies block automatic downloads, so some documents are missing.
+- The agent has no news. For reasons it relies on what the company itself said, which may be one-sided. Only the largest companies have documents to search, and a few of those block automatic downloads.
 - The DCF uses the same simple rules for every company, and small changes in its assumptions move the answer a lot.
-- Fair value only compares a company with hand-picked peers. If the whole group is expensive, the fair value will be high too.
-- It covers 45 Nifty 50 companies. Insurers are left out, because they are valued on figures Yahoo doesn't have. HDFC Bank and Jio Financial are left out because Yahoo's accounts for them are wrong or don't match the Indian ones.
+- Fair value only compares a company with similar listed ones, picked by hand for the largest and by a rule for the rest. If the whole group is expensive, the fair value will be high too.
+- Some well-known companies aren't covered yet, because Yahoo's data for them is incomplete or wrong. HDFC Bank is one.
+- Insurers are usually judged on embedded value and solvency, which Yahoo doesn't have, so read their valuations with extra care.
 - The number check proves that a figure came from the data. It can't prove that the sentence around it is right.
 - The test questions were also used to improve the agent, so expect it to do a little worse on new ones.
 - The AI runs on a free service, so each visitor gets 10 new questions a day. Visitors in the EEA, UK and Switzerland can only read the saved examples, because of that service's terms.
@@ -102,7 +104,7 @@ GOOGLE_GENERATIVE_AI_API_KEY=your-key
 DATABASE_URL=your-database-address
 ```
 
-**3. Fill the database.** This creates the tables and takes about 2 minutes.
+**3. Fill the database.** This creates the tables and takes about 20 minutes, because Yahoo limits how fast you can ask.
 
 ```bash
 python pipeline/run.py --save
@@ -124,13 +126,14 @@ npm run dev
 
 | Command | What it does |
 | --- | --- |
-| `python pipeline/run.py --show TITAN` | Prints one company in full, without saving |
+| `python pipeline/run.py --prices --save` | Updates only the prices, which is much quicker |
+| `python pipeline/run.py --only TITAN --show TITAN` | Prints one company in full, without saving |
 | `python -m pytest pipeline evals` | Tests the formulas and the scoring |
 | `python pipeline/documents.py --only TITAN` | Reads one company's documents and prints a sample, without saving |
 | `npm run check` | Checks everything at once: types, code style and all the tests |
-| `python evals/run_evals.py --site http://localhost:3000` | Asks your own copy all 32 questions. Replaces the saved results |
+| `python evals/run_evals.py --site http://localhost:3000` | Asks your own copy every test question. Replaces the saved results |
 
-To update the data every day, add `DATABASE_URL` as a secret in your GitHub repo's Actions settings. The schedules are in `.github/workflows/`.
+To keep the data up to date, add `DATABASE_URL` as a secret in your GitHub repo's Actions settings. The schedules are in `.github/workflows/`.
 
 ## Folders
 

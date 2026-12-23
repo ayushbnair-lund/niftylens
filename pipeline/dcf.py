@@ -29,6 +29,7 @@ LOAN_SPREAD = 0.01  # our assumption: large companies borrow at 1 point over the
 TAX_RATE = 0.2517  # India's standard company tax rate, with surcharge and cess
 TERMINAL_GROWTH = 0.045  # growth for ever after year 10. Must stay below RISK_FREE
 GROWTH_LIMITS = (0.03, 0.15)  # no company is assumed to grow 40% a year for five years
+MIN_SHARE_OF_PRICE = 0.1  # below this, the price is about profits the company doesn't make yet
 SEARCH = range(-20, 61)  # % growth rates tried when asking what the price needs
 
 YEARS_AT_FIRST_GROWTH = 5
@@ -43,7 +44,8 @@ TERMINAL_STEP = 0.005
 
 
 def beta(days, index_days):
-    """How much the share moves when the Nifty 50 moves 1%, from 2 years of weeks.
+    """How much the share moves when the whole market moves 1%, from 2 years of weeks. The
+    market is NSE's index of its largest companies (INDEX in run.py).
 
     Pulled a third of the way towards 1, because extreme betas tend not to last
     (the "Blume adjustment").
@@ -151,9 +153,9 @@ def growth_in_price(price, near, value):
     return min(answers, key=lambda g: abs(g - near), default=None)
 
 
-def compute_dcf(company, days, index_days, no_dcf=None):
+def compute_dcf(company, company_beta, no_dcf=None):
     """One row for the dcf table. If a DCF makes no sense, only the reason is filled in."""
-    snapshot, financials = company["snapshot"], company["financials"]
+    snapshot, financials, inputs = company["snapshot"], company["financials"], company["inputs"]
     row = {
         "ticker": snapshot["ticker"],
         "as_of": snapshot["as_of"],
@@ -165,11 +167,10 @@ def compute_dcf(company, days, index_days, no_dcf=None):
     }
     if no_dcf:
         return {**row, "method_note": no_dcf}
-    company_beta = beta(days, index_days)
     if company_beta is None:
         return {**row, "method_note": "No DCF: the share has traded for too short a time to measure its risk."}
     latest = financials[-1]
-    profit = base_profit(latest, latest["ebitda_cr"] - company["usable_ebitda_cr"])
+    profit = base_profit(latest, latest["ebitda_cr"] - inputs["usable_ebitda_cr"])
     capital_return = return_on_capital(profit, latest)
     if capital_return < TERMINAL_GROWTH + TERMINAL_STEP:
         return {**row, "method_note": "No DCF: it earns so little on its capital today that its current profit says little about its future."}
@@ -177,7 +178,7 @@ def compute_dcf(company, days, index_days, no_dcf=None):
     equity_cost = cost_of_equity(company_beta)
     discount = wacc(equity_cost, snapshot["market_cap_cr"], latest["total_debt_cr"])
     growth = first_growth(financials, return_on_new_investment(capital_return, discount))
-    debt, shares = latest["total_debt_cr"], company["shares_cr"]
+    debt, shares = latest["total_debt_cr"], inputs["shares_cr"]
 
     grid = [
         {
@@ -198,6 +199,9 @@ def compute_dcf(company, days, index_days, no_dcf=None):
     low, mid, high = (grid[r]["values"][c]["value"] for r, c in ((2, 0), (1, 1), (0, 2)))
     if low <= 0:
         return {**row, "method_note": "No DCF: its debt is as large as the value of its forecast cash flow."}
+
+    if mid < snapshot["price"] * MIN_SHARE_OF_PRICE:
+        return {**row, "method_note": "No DCF: the forecast starts from today's profit, which is so small next to the share price that the answer would say little."}
 
     return {
         **row,

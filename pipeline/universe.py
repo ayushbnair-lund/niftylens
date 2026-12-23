@@ -1,20 +1,56 @@
 """Which companies we cover, their sectors, and who we compare them with.
 
-This is the file to edit if you disagree with a peer group.
+This is the file to edit if you disagree with a peer group, a name or a company's type.
 
-- COMPANIES: the companies users can research. That is the Nifty 50 (NSE list,
-  December 2026) without its 2 insurers, which need "embedded value" that Yahoo
-  doesn't have, and without Jio Financial, whose interest income on Yahoo is
-  clearly wrong (Rs 78 crore against revenue of Rs 3,513 crore).
-- HDFC Bank is left out too, even as a peer. Yahoo's accounts for it don't match the
-  Indian ones: equity is 39% higher for FY2026, probably because Yahoo uses its US
-  filings, which value the HDFC Ltd merger differently. Every other company users can
-  research matched Screener on equity within 1% on 23 December 2026.
-- Banks and NBFCs are marked "lender". They get different ratios: see compute.py.
-- PEER_ONLY: companies outside that list, downloaded only so we can compare.
+Everything on NSE's own list (lists/ind_nifty500list.csv, downloaded on 22 December 2026) is
+looked at. The list's name and length are for us only: the website never mentions them. To
+update it, download the file again from
+https://nsearchives.nseindia.com/content/indices/ind_nifty500list.csv
+
+- Tier 1: the companies typed out below, with hand-picked peers. Their earnings calls and
+  annual reports are searchable too.
+- Tier 2: everything else on the list. Its peers are picked by a rule: the same industry, and
+  0.3 to 3 times its size (see peers.py). Accounts, ratios and valuation, but no documents.
+- PEER_ONLY: a few companies that aren't on the list, downloaded only to compare with.
+
+Being here doesn't mean a company appears on the site. The quality gate (quality.py) hides
+the ones whose data is missing or makes no sense, and saves the reason.
 
 Names and sectors follow NSE's own classification.
 """
+
+import csv
+import re
+from pathlib import Path
+
+LIST = Path(__file__).parent / "lists" / "ind_nifty500list.csv"
+
+# --- What kind of company it is -------------------------------------------------
+# Banks, NBFCs (lenders that can't take ordinary deposits) and insurers each get their own
+# ratios: see compute.py. Every financial company must be in one of these four groups. A new
+# one on NSE's list that isn't stays hidden until someone puts it in the right group.
+
+BANKS = set(
+    "AUBANK AXISBANK BANDHANBNK BANKBARODA BANKINDIA CANBK CENTRALBK CUB FEDERALBNK HDFCBANK "
+    "ICICIBANK IDBI IDFCFIRSTB INDIANB INDUSINDBK IOB J&KBANK KARURVYSYA KOTAKBANK MAHABANK "
+    "PNB RBLBANK SBIN UCOBANK UNIONBANK YESBANK".split()
+)
+NBFCS = set(
+    "AADHARHFC AAVAS ABCAPITAL APTUS BAJAJFINSV BAJAJHFL BAJFINANCE CANFINHOME CGCL CHOLAFIN "
+    "CHOLAHLDNG CREDITACC FIVESTAR HDBFS HOMEFIRST HUDCO IFCI IIFL IREDA IRFC JIOFIN LICHSGFIN "
+    "LTF M&MFIN MANAPPURAM MUTHOOTFIN PFC PIRAMALFIN PNBHOUSING POONAWALLA RECLTD SAMMAANCAP "
+    "SBICARD SHRIRAMFIN SUNDARMFIN TATACAP".split()
+)
+LIFE_INSURERS = set("CANHLIFE HDFCLIFE ICICILIFE LICI MFSL SBILIFE".split())
+INSURERS = LIFE_INSURERS | set("GICRE ICICIGI NIACL STARHEALTH".split())
+# Exchanges, brokers, fund managers and payment firms earn fees, so ordinary ratios suit them.
+FEE_EARNERS = set(
+    "360ONE ABSLAMC AIIL ANANDRATHI ANGELONE BAJAJHLDNG BSE CAMS CDSL CHOICEIN CRISIL GROWW "
+    "HDFCAMC ICICIAMC IEX JMFINANCIL KFINTECH MCX MOTILALOFS NAM-INDIA NUVAMA PAYTM PINELABS "
+    "POLICYBZR TATAINVEST UTIAMC".split()
+)
+
+# --- Tier 1 -----------------------------------------------------------------------
 
 # symbol: (name, sector, peers)
 _COMPANIES = {
@@ -57,10 +93,7 @@ _COMPANIES = {
     "TMPV": ("Tata Motors Passenger Vehicles", "Automobile and Auto Components", "MARUTI HYUNDAI M&M"),
     "TRENT": ("Trent", "Consumer Services", "DMART VMART VMM TITAN"),
     "ULTRACEMCO": ("UltraTech Cement", "Construction Materials", "SHREECEM AMBUJACEM DALBHARAT JKCEMENT"),
-}
-
-# Banks and NBFCs. symbol: (name, sector, peers)
-_LENDERS = {
+    # Banks and NBFCs
     "AXISBANK": ("Axis Bank", "Financial Services", "ICICIBANK KOTAKBANK FEDERALBNK INDUSINDBK"),
     "BAJAJFINSV": ("Bajaj Finserv", "Financial Services", "BAJFINANCE CHOLAFIN SHRIRAMFIN SUNDARMFIN"),
     "BAJFINANCE": ("Bajaj Finance", "Financial Services", "CHOLAFIN SHRIRAMFIN MUTHOOTFIN SUNDARMFIN"),
@@ -70,93 +103,177 @@ _LENDERS = {
     "SHRIRAMFIN": ("Shriram Finance", "Financial Services", "CHOLAFIN M&MFIN SUNDARMFIN BAJFINANCE"),
 }
 
-# Lenders used only as peers. symbol: (name, sector)
-_LENDER_PEERS = {
-    "BANKBARODA": ("Bank of Baroda", "Financial Services"),
-    "CANBK": ("Canara Bank", "Financial Services"),
-    "CHOLAFIN": ("Cholamandalam Investment and Finance", "Financial Services"),
-    "FEDERALBNK": ("Federal Bank", "Financial Services"),
-    "INDUSINDBK": ("IndusInd Bank", "Financial Services"),
-    "M&MFIN": ("Mahindra Finance", "Financial Services"),
-    "MUTHOOTFIN": ("Muthoot Finance", "Financial Services"),
-    "PNB": ("Punjab National Bank", "Financial Services"),
-    "SUNDARMFIN": ("Sundaram Finance", "Financial Services"),
-    "UNIONBANK": ("Union Bank of India", "Financial Services"),
+# --- Tier 2: names ------------------------------------------------------------------
+# NSE's list has registered names. These are the ones people know. The rest are used as they are,
+# without "Ltd.".
+
+_NAMES = {
+    "ACUTAAS": "Acutaas Chemicals",
+    "ADANIENSOL": "Adani Energy Solutions",
+    "ADANIPOWER": "Adani Power",
+    "AFFLE": "Affle",
+    "AMBUJACEM": "Ambuja Cements",
+    "APOLLOTYRE": "Apollo Tyres",
+    "ASHOKLEY": "Ashok Leyland",
+    "ASTERDM": "Aster DM Healthcare",
+    "AUROPHARMA": "Aurobindo Pharma",
+    "BANKBARODA": "Bank of Baroda",
+    "BDL": "Bharat Dynamics",
+    "BERGEPAINT": "Berger Paints",
+    "BHEL": "Bharat Heavy Electricals",
+    "BIRET": "Brookfield India REIT",
+    "BPCL": "Bharat Petroleum",
+    "BRITANNIA": "Britannia Industries",
+    "CAMS": "Computer Age Management Services",
+    "CANBK": "Canara Bank",
+    "CCL": "CCL Products",
+    "CDSL": "Central Depository Services",
+    "CEATLTD": "CEAT",
+    "CHOLAFIN": "Cholamandalam Investment and Finance",
+    "CMPDI": "CMPDI (Central Mine Planning)",
+    "CONCOR": "Container Corporation of India",
+    "CPPLUS": "Aditya Infotech (CP Plus)",
+    "CROMPTON": "Crompton Greaves Consumer",
+    "DABUR": "Dabur India",
+    "DALBHARAT": "Dalmia Bharat",
+    "DEEPAKFERT": "Deepak Fertilisers",
+    "DIVISLAB": "Divi's Laboratories",
+    "DMART": "Avenue Supermarts (DMart)",
+    "ECLERX": "eClerx Services",
+    "EIDPARRY": "EID Parry",
+    "EIHOTEL": "EIH (Oberoi Hotels)",
+    "ELECON": "Elecon Engineering",
+    "EMBASSY": "Embassy Office Parks REIT",
+    "ENRIN": "Siemens Energy India",
+    "ESCORTS": "Escorts Kubota",
+    "FACT": "FACT (Fertilisers and Chemicals Travancore)",
+    "FEDERALBNK": "Federal Bank",
+    "FIRSTCRY": "FirstCry (Brainbees Solutions)",
+    "FORTIS": "Fortis Healthcare",
+    "GAIL": "GAIL (India)",
+    "GESHIP": "Great Eastern Shipping",
+    "GICRE": "GIC Re (General Insurance Corporation of India)",
+    "GLAXO": "GlaxoSmithKline Pharmaceuticals",
+    "GMRAIRPORT": "GMR Airports",
+    "GODFRYPHLP": "Godfrey Phillips India",
+    "GODREJCP": "Godrej Consumer Products",
+    "GROWW": "Groww (Billionbrains Garage Ventures)",
+    "GRSE": "Garden Reach Shipbuilders",
+    "GVT&D": "GE Vernova T&D",
+    "HAL": "Hindustan Aeronautics",
+    "HEROMOTOCO": "Hero MotoCorp",
+    "HINDZINC": "Hindustan Zinc",
+    "HONASA": "Mamaearth (Honasa Consumer)",
+    "HUDCO": "HUDCO (Housing & Urban Development Corporation)",
+    "HYUNDAI": "Hyundai Motor India",
+    "ICICIAMC": "ICICI Prudential Asset Management",
+    "IEX": "Indian Energy Exchange",
+    "IGIL": "International Gemological Institute",
+    "IKS": "IKS Health (Inventurus Knowledge Solutions)",
+    "INDHOTEL": "Indian Hotels",
+    "INDIAMART": "IndiaMART",
+    "INDUSINDBK": "IndusInd Bank",
+    "INDUSTOWER": "Indus Towers",
+    "IOC": "Indian Oil",
+    "IRCTC": "IRCTC",
+    "IREDA": "IREDA (Indian Renewable Energy Development Agency)",
+    "IRFC": "IRFC (Indian Railway Finance Corporation)",
+    "J&KBANK": "Jammu & Kashmir Bank",
+    "JINDALSTEL": "Jindal Steel",
+    "JKCEMENT": "J.K. Cement",
+    "JSWENERGY": "JSW Energy",
+    "JSWINFRA": "JSW Infrastructure",
+    "JUBLFOOD": "Jubilant Foodworks",
+    "KALYANKJIL": "Kalyan Jewellers",
+    "KEC": "KEC International",
+    "KFINTECH": "KFin Technologies",
+    "KIMS": "KIMS Hospitals (Krishna Institute of Medical Sciences)",
+    "KIRLOSENG": "Kirloskar Oil Engines",
+    "KPIL": "Kalpataru Projects",
+    "KPRMILL": "KPR Mill",
+    "LALPATHLAB": "Dr Lal PathLabs",
+    "LICI": "LIC (Life Insurance Corporation of India)",
+    "LODHA": "Lodha Developers",
+    "LTM": "LTM (formerly LTIMindtree)",
+    "LUPIN": "Lupin",
+    "M&MFIN": "Mahindra Finance",
+    "MANKIND": "Mankind Pharma",
+    "MARICO": "Marico",
+    "MAZDOCK": "Mazagon Dock Shipbuilders",
+    "MCX": "Multi Commodity Exchange",
+    "MEDANTA": "Global Health (Medanta)",
+    "MPHASIS": "Mphasis",
+    "MRPL": "MRPL (Mangalore Refinery & Petrochemicals)",
+    "MUTHOOTFIN": "Muthoot Finance",
+    "NATIONALUM": "National Aluminium",
+    "NAUKRI": "Info Edge (Naukri)",
+    "NH": "Narayana Hrudayalaya",
+    "NIACL": "New India Assurance",
+    "NMDC": "NMDC",
+    "NSLNISP": "NMDC Steel",
+    "NYKAA": "FSN E-Commerce (Nykaa)",
+    "OFSS": "Oracle Financial Services Software",
+    "OIL": "Oil India",
+    "PAYTM": "Paytm (One 97 Communications)",
+    "PFC": "Power Finance Corporation",
+    "PIDILITIND": "Pidilite Industries",
+    "PNB": "Punjab National Bank",
+    "POLICYBZR": "PB Fintech (Policybazaar)",
+    "PWL": "PhysicsWallah",
+    "RAILTEL": "RailTel Corporation of India",
+    "RAINBOW": "Rainbow Children's Medicare",
+    "RAMCOCEM": "Ramco Cements",
+    "RECLTD": "REC (Rural Electrification Corporation)",
+    "RHIM": "RHI Magnesita India",
+    "RRKABEL": "RR Kabel",
+    "RVNL": "Rail Vikas Nigam",
+    "SAIL": "Steel Authority of India",
+    "SHREECEM": "Shree Cement",
+    "SIGNATURE": "Signature Global",
+    "SONACOMS": "Sona BLW Precision Forgings",
+    "STARHEALTH": "Star Health Insurance",
+    "SUNDARMFIN": "Sundaram Finance",
+    "SWIGGY": "Swiggy",
+    "TARIL": "Transformers and Rectifiers",
+    "TATACOMM": "Tata Communications",
+    "TATAPOWER": "Tata Power",
+    "TECHNOE": "Techno Electric & Engineering",
+    "THERMAX": "Thermax",
+    "TMCV": "Tata Motors Commercial Vehicles",
+    "TVSMOTOR": "TVS Motor",
+    "UNIONBANK": "Union Bank of India",
+    "VMM": "Vishal Mega Mart",
+    "VOGL": "Vedanta Oil and Gas",
+    "WIPRO": "Wipro",
+    "ZENSARTECH": "Zensar Technologies",
+    "ZFCVINDIA": "ZF Commercial Vehicle Control Systems",
+    "ZYDUSLIFE": "Zydus Lifesciences",
 }
 
-# symbol: (name, sector)
+# Not on the list, used only as peers. symbol: (name, sector)
 _PEER_ONLY = {
-    "ADANIENSOL": ("Adani Energy Solutions", "Power"),
-    "ADANIPOWER": ("Adani Power", "Power"),
-    "AMBUJACEM": ("Ambuja Cements", "Construction Materials"),
-    "ASHOKLEY": ("Ashok Leyland", "Capital Goods"),
-    "AUROPHARMA": ("Aurobindo Pharma", "Healthcare"),
-    "BDL": ("Bharat Dynamics", "Capital Goods"),
-    "BERGEPAINT": ("Berger Paints", "Consumer Durables"),
-    "BHEL": ("Bharat Heavy Electricals", "Capital Goods"),
-    "BPCL": ("Bharat Petroleum", "Oil Gas & Consumable Fuels"),
-    "BRITANNIA": ("Britannia Industries", "Fast Moving Consumer Goods"),
-    "CAMS": ("Computer Age Management Services", "Financial Services"),
-    "CDSL": ("Central Depository Services", "Financial Services"),
-    "CONCOR": ("Container Corporation of India", "Services"),
-    "DABUR": ("Dabur India", "Fast Moving Consumer Goods"),
-    "DALBHARAT": ("Dalmia Bharat", "Construction Materials"),
-    "DIVISLAB": ("Divi's Laboratories", "Healthcare"),
-    "DMART": ("Avenue Supermarts (DMart)", "Consumer Services"),
-    "ESCORTS": ("Escorts Kubota", "Capital Goods"),
-    "FORTIS": ("Fortis Healthcare", "Healthcare"),
-    "GAIL": ("GAIL (India)", "Oil Gas & Consumable Fuels"),
-    "GMRAIRPORT": ("GMR Airports", "Services"),
-    "GODFRYPHLP": ("Godfrey Phillips India", "Fast Moving Consumer Goods"),
-    "GODREJCP": ("Godrej Consumer Products", "Fast Moving Consumer Goods"),
     "GPPL": ("Gujarat Pipavav Port", "Services"),
-    "HAL": ("Hindustan Aeronautics", "Capital Goods"),
-    "HEROMOTOCO": ("Hero MotoCorp", "Automobile and Auto Components"),
-    "HINDZINC": ("Hindustan Zinc", "Metals & Mining"),
-    "HYUNDAI": ("Hyundai Motor India", "Automobile and Auto Components"),
-    "IEX": ("Indian Energy Exchange", "Financial Services"),
-    "INDHOTEL": ("Indian Hotels", "Consumer Services"),
     "INDIGOPNTS": ("Indigo Paints", "Consumer Durables"),
-    "INDUSTOWER": ("Indus Towers", "Telecommunication"),
-    "IOC": ("Indian Oil", "Oil Gas & Consumable Fuels"),
-    "IRCTC": ("IRCTC", "Consumer Services"),
-    "JINDALSTEL": ("Jindal Steel", "Metals & Mining"),
-    "JKCEMENT": ("J.K. Cement", "Construction Materials"),
-    "JSWENERGY": ("JSW Energy", "Power"),
-    "JSWINFRA": ("JSW Infrastructure", "Services"),
-    "JUBLFOOD": ("Jubilant Foodworks", "Consumer Services"),
-    "KALYANKJIL": ("Kalyan Jewellers", "Consumer Durables"),
     "KANSAINER": ("Kansai Nerolac Paints", "Consumer Durables"),
-    "KEC": ("KEC International", "Construction"),
-    "KPIL": ("Kalpataru Projects", "Construction"),
-    "LTM": ("LTM (formerly LTIMindtree)", "Information Technology"),
-    "LUPIN": ("Lupin", "Healthcare"),
-    "MARICO": ("Marico", "Fast Moving Consumer Goods"),
-    "MAZDOCK": ("Mazagon Dock Shipbuilders", "Capital Goods"),
-    "MCX": ("Multi Commodity Exchange", "Financial Services"),
-    "MEDANTA": ("Global Health (Medanta)", "Healthcare"),
-    "NATIONALUM": ("National Aluminium", "Metals & Mining"),
-    "NH": ("Narayana Hrudayalaya", "Healthcare"),
-    "NMDC": ("NMDC", "Metals & Mining"),
-    "NYKAA": ("FSN E-Commerce (Nykaa)", "Consumer Services"),
-    "OIL": ("Oil India", "Oil Gas & Consumable Fuels"),
-    "PIDILITIND": ("Pidilite Industries", "Chemicals"),
     "PNGJL": ("P N Gadgil Jewellers", "Consumer Durables"),
-    "SAIL": ("Steel Authority of India", "Metals & Mining"),
-    "SHREECEM": ("Shree Cement", "Construction Materials"),
-    "SWIGGY": ("Swiggy", "Consumer Services"),
-    "TATACOMM": ("Tata Communications", "Telecommunication"),
-    "TATAPOWER": ("Tata Power", "Power"),
-    "THERMAX": ("Thermax", "Capital Goods"),
-    "TVSMOTOR": ("TVS Motor", "Automobile and Auto Components"),
     "VMART": ("V-Mart Retail", "Consumer Services"),
-    "VMM": ("Vishal Mega Mart", "Consumer Services"),
-    "WIPRO": ("Wipro", "Information Technology"),
-    "ZYDUSLIFE": ("Zydus Lifesciences", "Healthcare"),
+}
+
+# --- Hand-written warnings and exceptions --------------------------------------------
+
+# Never shown, whatever the data says, and why. The gate saves this as the reason.
+_TRUST = "A property trust (REIT). It is valued on the rent it pays out, which Yahoo doesn't have."
+EXCLUDED = {
+    "HDFCBANK": "Yahoo's accounts don't match the Indian ones: equity was 39% higher for FY2026, "
+    "probably because Yahoo uses its US filings, which value the HDFC Ltd merger differently.",
+    "BAGMANE": _TRUST,
+    "BIRET": _TRUST,
+    "EMBASSY": _TRUST,
 }
 
 # Companies where a peer-based fair value would be meaningless, and why.
 # Their ratios are still calculated and compared.
+_HOLDING = "No fair value: it mostly holds shares in other companies, so its own profit says little about its worth."
 _NO_VALUATION = {
     "INDIGO": "No fair value: no other listed Indian airline has usable data, "
     "and airports or hotels are not a fair yardstick for an airline.",
@@ -164,31 +281,66 @@ _NO_VALUATION = {
     "listed Indian carmaker is a fair yardstick for it.",
     "BAJAJFINSV": "No fair value: it is a holding company for lending and insurance, "
     "and no listed Indian company has the same mix.",
+    "ABCAPITAL": "No fair value: it mixes lending, insurance and fund management, "
+    "and no listed Indian company has the same mix.",
+    "AIIL": _HOLDING,
+    "BAJAJHLDNG": _HOLDING,
+    "CHOLAHLDNG": _HOLDING,
+    "GODREJIND": _HOLDING,
+    "TATAINVEST": _HOLDING,
 }
 
 # Companies where a DCF would mislead, because of what sits inside their cash flow.
 _LENDING_ARM = "No DCF: it owns a lender, so its debt funds loans to customers, not its own business."
+_CLIENT_MONEY = "No DCF: its balance sheet includes money it holds for customers, which distorts its return on capital."
 _NO_DCF = {
     "BAJAJ-AUTO": _LENDING_ARM,
     "GRASIM": _LENDING_ARM,
     "LT": _LENDING_ARM,
     "M&M": _LENDING_ARM,
+    "ASHOKLEY": _LENDING_ARM,
+    "GODREJIND": _LENDING_ARM,
+    "TVSMOTOR": _LENDING_ARM,
     "BSE": "No DCF: its balance sheet includes money it holds for brokers, which distorts its "
     "return on capital.",
     "TMPV": "No DCF: past years include the commercial vehicle business it split from.",
+    **dict.fromkeys(
+        "360ONE ANGELONE CHOICEIN GROWW IEX JMFINANCIL MCX MOTILALOFS NUVAMA PAYTM PINELABS".split(),
+        _CLIENT_MONEY,
+    ),
+    **dict.fromkeys(["AIIL", "BAJAJHLDNG", "TATAINVEST"], "No DCF: it mostly holds shares in other companies."),
 }
 
 _WITH_INSURER = (
     "Group accounts include an insurance business, so net interest margin and ROA look "
     "lower than the bank reports for itself."
 )
+_LIFE = (
+    "Life insurers are usually judged on embedded value, which Yahoo doesn't have. P/E and P/B say "
+    "less about them, so treat the fair value as rough."
+)
 
 # Things a reader should know before trusting the numbers.
+# Yahoo counts the excise duty a company collects for the government as revenue, and doesn't
+# say how much it was. These were 8% to 250% above Screener's sales for FY2026.
+_EXCISE = (
+    "Revenue here includes the excise duty it collects for the government, so its margins look lower "
+    "than the ones the company reports."
+)
+_PAYS_EXCISE = {
+    "ABDL", "RADICO", "UBL", "UNITDSPR",  # alcohol
+    "GODFRYPHLP", "ITC",  # cigarettes
+    "BPCL", "CHENNPETRO", "HINDPETRO", "IOC", "MRPL",  # fuel
+}
+
 _CAUTIONS = {
     "BAJAJ-AUTO": "Owns a lending business, so debt looks high and cash flow looks low.",
     "GRASIM": "Owns Aditya Birla Capital (a lender) and UltraTech, so debt and EV/EBITDA are distorted.",
     "LT": "Owns L&T Finance (a lender), so debt looks high.",
     "M&M": "Owns Mahindra Finance (a lender), so debt looks high and cash flow looks low.",
+    "ASHOKLEY": "Owns Hinduja Leyland Finance (a lender), so debt looks high and cash flow looks low.",
+    "GODREJIND": "Owns Godrej Capital (a lender) and Godrej Properties, so debt looks high.",
+    "TVSMOTOR": "Owns TVS Credit (a lender), so debt looks high and cash flow looks low.",
     "ADANIENT": "A mix of unrelated businesses. No peer is a close match.",
     "RELIANCE": "Oil, telecom and retail in one company, so its peers have very different multiples.",
     "TMPV": "Split from the commercial vehicle business in October 2025, so past years are not "
@@ -198,7 +350,14 @@ _CAUTIONS = {
     "SBIN": _WITH_INSURER,
     "BAJAJFINSV": "A holding company: its lending figures are mostly those of Bajaj Finance, and it "
     "also owns insurers.",
+    "ABCAPITAL": "Group accounts mix lending, insurance and fund management.",
+    "CHOLAHLDNG": "A holding company: its figures are mostly those of Cholamandalam Investment and Finance.",
+    **dict.fromkeys(LIFE_INSURERS, _LIFE),
+    **dict.fromkeys(_PAYS_EXCISE, _EXCISE),
 }
+
+
+# --- Putting it together ---------------------------------------------------------------
 
 
 def _ns(symbol):
@@ -206,28 +365,64 @@ def _ns(symbol):
     return f"{symbol}.NS"
 
 
-COMPANIES = {
-    _ns(symbol): {
+def kind_of(symbol):
+    """Which set of ratios a company gets."""
+    for kind, members in (("bank", BANKS), ("nbfc", NBFCS), ("insurer", INSURERS)):
+        if symbol in members:
+            return kind
+    return "company"
+
+
+def line_of_business(symbol, industry):
+    """Yahoo's industry, used to find peers. Yahoo files a health insurer under life insurance
+    and puts one general insurer in a group of its own, so those are grouped here."""
+    if symbol in INSURERS:
+        return "Life insurance" if symbol in LIFE_INSURERS else "General insurance"
+    return industry
+
+
+def tidy(name):
+    """"Dixon Technologies (India) Ltd." becomes "Dixon Technologies"."""
+    name = re.sub(r"\s*\((India|I)\)", "", name)
+    name = re.sub(r",? (Ltd|Limited)\.?$", "", name, flags=re.I)
+    return re.sub(r"(Insurance|Asset Management) Company$", r"\1", name).strip()
+
+
+def _entry(symbol, name, sector, tier, peers=()):
+    return {
         "name": name,
         "sector": sector,
-        "kind": "lender" if symbol in _LENDERS else "company",
-        "peers": [_ns(peer) for peer in peers.split()],
+        "tier": tier,
+        "kind": kind_of(symbol),
+        "peers": [_ns(peer) for peer in peers],  # empty in tier 2: peers.py fills them in
         "no_valuation": _NO_VALUATION.get(symbol),
         "no_dcf": _NO_DCF.get(symbol),
         "caution": _CAUTIONS.get(symbol),
     }
-    for symbol, (name, sector, peers) in {**_COMPANIES, **_LENDERS}.items()
+
+
+def read_list():
+    """NSE's file: symbol, name and sector of every company on it."""
+    with open(LIST, encoding="utf-8") as file:
+        return [(row["Symbol"], row["Company Name"], row["Industry"]) for row in csv.DictReader(file)]
+
+
+COMPANIES = {
+    _ns(symbol): _entry(symbol, name, sector, 1, peers.split())
+    for symbol, (name, sector, peers) in _COMPANIES.items()
 }
-
-PEER_ONLY = {
-    _ns(symbol): {
-        "name": name,
-        "sector": sector,
-        "kind": "lender" if symbol in _LENDER_PEERS else "company",
-    }
-    for symbol, (name, sector) in {**_PEER_ONLY, **_LENDER_PEERS}.items()
+TIER_2 = {
+    _ns(symbol): _entry(symbol, _NAMES.get(symbol) or tidy(name), sector, 2)
+    for symbol, name, sector in read_list()
+    if symbol not in _COMPANIES
 }
+PEER_ONLY = {_ns(symbol): _entry(symbol, name, sector, None) for symbol, (name, sector) in _PEER_ONLY.items()}
 
-LENDERS = {t for t, info in {**COMPANIES, **PEER_ONLY}.items() if info["kind"] == "lender"}
+UNIVERSE = {**COMPANIES, **TIER_2, **PEER_ONLY}
 
-ALL_TICKERS = [*COMPANIES, *PEER_ONLY]
+# Financial companies nobody has put in a group yet. The gate hides them.
+UNSORTED = {
+    _ns(symbol)
+    for symbol, _, sector in read_list()
+    if sector == "Financial Services" and symbol not in BANKS | NBFCS | INSURERS | FEE_EARNERS
+}

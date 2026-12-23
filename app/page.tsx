@@ -25,8 +25,8 @@ const bigButton =
   "inline-flex items-center gap-2 rounded-full bg-accent font-semibold text-black transition hover:brightness-110 active:scale-[0.98]";
 
 export default async function HomePage() {
-  const { featured, status, documents, tape, run, latest, overview, dcf, ridges, hills, search } = await getLanding();
-  const day = status.date.replace(/ \d{4}$/, "");
+  const { featured, date, tape, run, latest, overview, dcf, ridges, hills, search } = await getLanding();
+  const day = date.replace(/ \d{4}$/, "");
   const figures = latest?.figures;
   const rows: [string, string][] = [
     ["Revenue", figures?.revenue_cr == null ? "n/a" : crore(figures.revenue_cr)],
@@ -38,7 +38,7 @@ export default async function HomePage() {
   return (
     <>
       <SmoothScroll />
-      <Boot companies={status.companies} documents={status.documents} />
+      <Boot />
 
       <div className="relative flex min-h-dvh flex-col overflow-clip">
         <HeroScene ridges={ridges} hills={hills} />
@@ -58,7 +58,7 @@ export default async function HomePage() {
           <div>
             <h1 className="max-w-[17ch] text-[2.75rem] leading-[0.98] sm:text-6xl xl:text-7xl">Equity research, done by an agent. Every number sourced.</h1>
             <p className="mt-6 max-w-[42ch] text-pretty text-lg leading-7 text-muted">
-              Ask about a Nifty 50 company. The agent looks up the figures, reads the filings and writes a short note.
+              Search for a company and ask a question. The agent looks up the figures and filings, then writes a short note.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-2 text-[15px] sm:gap-3 sm:text-base">
               <Link href="/app" className={`${bigButton} px-4 py-3.5 sm:px-6`}>
@@ -74,7 +74,7 @@ export default async function HomePage() {
           {run && <MiniRun ticker={featured.ticker} run={withoutOutputs(run)} />}
         </main>
         <div className="relative">
-          <TickerTape quotes={tape} day={status.date} />
+          <TickerTape quotes={tape} day={date} />
         </div>
       </div>
 
@@ -87,8 +87,7 @@ export default async function HomePage() {
       {run && (
         <Suspense>
           <HowItWorks
-            counts={{ companies: status.companies, ...documents }}
-            figures={{ title: `${featured.name}, ${latest?.year}`, source: `Yahoo Finance via yfinance, as of ${status.date}`, rows }}
+            figures={{ title: `${featured.name}, ${latest?.year}`, source: `Yahoo Finance via yfinance, as of ${date}`, rows }}
             run={withoutOutputs(run)}
           />
         </Suspense>
@@ -99,7 +98,7 @@ export default async function HomePage() {
         </Suspense>
       )}
       <Suspense>
-        <Proof companies={status.companies} documents={status.documents} date={status.date} />
+        <Proof date={date} />
       </Suspense>
       <Suspense>
         <Features search={search} overview={overview} dcf={dcf} run={run} latest={latest} />

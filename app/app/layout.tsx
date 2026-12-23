@@ -5,7 +5,7 @@ import { MarketClock } from "@/components/shell/MarketClock";
 import { SearchButton } from "@/components/shell/SearchButton";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { TabBar } from "@/components/shell/TabBar";
-import { getCompanyList, getDataStatus } from "@/lib/data/companies";
+import { getCompanyList, getPriceDate } from "@/lib/data/companies";
 
 async function Palette() {
   await connection(); // read the database on each visit, not when the site is built
@@ -14,7 +14,7 @@ async function Palette() {
 
 async function Freshness() {
   await connection();
-  const { date } = await getDataStatus();
+  const date = await getPriceDate();
   // "23 December 2026" becomes "23 Dec".
   return <>Prices as of {date.replace(/^(\d+) (\w{3})\w* \d+$/, "$1 $2")}</>;
 }

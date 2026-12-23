@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { Architecture } from "@/components/methodology/Architecture";
 import { SideNav } from "@/components/methodology/SideNav";
-import { getDataStatus } from "@/lib/data/companies";
+import { getPriceDate } from "@/lib/data/companies";
 import { passed, results } from "@/lib/data/evals";
 
 // "How it works" page ("/app/methodology"). The formulas here describe
@@ -36,6 +36,34 @@ const LENDER_RATIOS = [
   ["Loan growth", "This year's loans ÷ last year's − 1"],
 ];
 
+const NBFC_RATIOS = [
+  ["Total income growth", "This year's total income ÷ last year's − 1"],
+  ["Net margin", "Net income ÷ total income"],
+  ["Debt to equity", "Total debt ÷ equity"],
+];
+
+const INSURER_RATIOS = [
+  ["Total income", "Premiums + what its investments earned"],
+  ["Net margin", "Net income ÷ total income"],
+  ["Claims to income", "Claims and benefits paid or set aside ÷ total income"],
+  ["Equity to assets", "Equity ÷ total assets"],
+];
+
+// The rules in pipeline/quality.py.
+const LEFT_OUT = [
+  "fewer than 3 complete years of accounts, or a latest year with gaps",
+  "accounts more than 18 months old, or no share price for a week",
+  "a balance sheet that doesn't add up, or an operating profit larger than sales",
+  "a share count that doesn't fit the accounts, such as after a share split Yahoo hasn't counted yet",
+  "less than a full year of results since it listed, or since part of it was split off",
+];
+const WARNED = [
+  "accounts or quarterly results that are late",
+  "profit per share that differs a lot from Yahoo's own figure",
+  "equity that jumped after the last year-end, through new shares or a merger",
+  "a one-day price fall of more than 45%, which usually means a demerger",
+];
+
 // The assumptions in pipeline/dcf.py.
 const DCF_INPUTS = [
   [
@@ -52,14 +80,14 @@ const DCF_INPUTS = [
     "5.33%: India's 10-year bond yield of 7.2% (16 December 2026), less 1.87% for the risk of India not paying",
   ],
   ["Equity risk premium", "7.08% for India, from Aswath Damodaran (5 January 2026)"],
-  ["Beta", "2 years of weekly moves against the Nifty 50, pulled a third of the way to 1"],
+  ["Beta", "2 years of weekly moves against India's main share index, pulled a third of the way to 1"],
   ["Cost of debt", "Bond yield + 1 point, less tax at 25.17%. The 1 point is our assumption"],
 ];
 
 const MULTIPLES = [
   ["P/E", "Price ÷ earnings per share of the last four quarters"],
   ["EV/EBITDA", "(Market cap + debt − cash) ÷ EBITDA of the last full year"],
-  ["P/B", "Market cap ÷ equity at the last year-end, or in the newest quarter for banks and NBFCs"],
+  ["P/B", "Market cap ÷ equity at the last year-end, or in the newest quarter for banks, NBFCs and insurers"],
 ];
 
 // Our figures against Screener's, over FY2023 to FY2026. Checked by hand.
@@ -72,7 +100,8 @@ const ACCURACY = [
 // When each kind of data is refreshed. The times are in .github/workflows.
 const SCHEDULE = [
   ["Prices and multiples", "Monday to Friday at about 6:47 pm India time, after the market closes"],
-  ["Accounts, ratios, fair values, DCF", "In the same run, so new accounts appear within a day of Yahoo having them"],
+  ["Fair values and DCF", "In the same run, with the new prices"],
+  ["Accounts, ratios, peer groups and data checks", "Saturday mornings"],
   ["Company documents", "Sunday mornings"],
   ["The DCF's bond yield and risk premium", "By hand, a few times a year"],
   ["Test questions", "By hand, after a change to the agent"],
@@ -86,15 +115,15 @@ const RULES = [
   "Take reasons from the figures or the company's own documents, and name the page.",
   "Mark any other possible reason as not verified.",
   "Never say buy, sell or hold, and never give a price target or personal advice.",
-  "Decline questions about anything other than the companies covered.",
+  "Say plainly when a company isn't covered yet, and decline questions that aren't about companies.",
 ];
 
 const LIMITATIONS = [
   "All data comes from Yahoo Finance, which can have gaps or mistakes. Known problems appear as notes on the company's page.",
   "Prices are updated once a day after the market closes on weekdays, not live.",
-  "The agent has no news. For reasons it relies on what the company itself said, which may be one-sided. A few companies block automatic downloads, so some of their documents are missing.",
+  "The agent has no news. For reasons it relies on what the company itself said, which may be one-sided. Only the largest companies have earnings calls and annual reports to search, and a few of those block automatic downloads.",
   "Fair value only compares a company with its peers. If the whole group is expensive, the fair value will be high too.",
-  "Peer groups are chosen by hand, and a different choice would give a different fair value.",
+  "A different choice of peers would give a different fair value. Peers picked by code can be less alike than ones picked by hand.",
   "A DCF is only as good as its assumptions. The same simple rules are used for every company.",
   "The number check proves that a figure came from the data. It can't prove that the sentence around it is right, or that a document says exactly what the note claims.",
   "The AI runs on a free service with daily limits, so it is sometimes slow or unavailable.",
@@ -106,7 +135,7 @@ const SECTIONS = [
   "Data",
   "When it updates",
   "Ratios",
-  "Banks and NBFCs",
+  "Banks, NBFCs and insurers",
   "Multiples",
   "Fair value",
   "Discounted cash flow (DCF)",
@@ -158,15 +187,20 @@ function Definitions({ rows }: { rows: string[][] }) {
   );
 }
 
+function Bullets({ items }: { items: string[] }) {
+  return (
+    <ul className="list-disc space-y-1 pl-5 marker:text-faint">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
 // When the data was last updated, read from the database on each visit.
 async function DataStatus() {
   await connection();
-  const status = await getDataStatus();
-  return (
-    <p>
-      Right now you can research {status.companies} companies, with prices as of {status.date}.
-    </p>
-  );
+  return <p>Prices are as of {await getPriceDate()}.</p>;
 }
 
 export default function MethodologyPage() {
@@ -198,18 +232,19 @@ export default function MethodologyPage() {
 
         <Section title="Data">
           <p>
-            Accounts and prices come from Yahoo Finance, through the yfinance library. The list covers 46 of
-            the Nifty 50, plus 77 other companies used only as peers. The two insurers are left out because
-            they are valued on a figure Yahoo doesn&apos;t have. Jio Financial and HDFC Bank are left out
-            because Yahoo&apos;s accounts for them are wrong or don&apos;t match the Indian ones.
+            Accounts and prices come from Yahoo Finance, through the yfinance library. It is free and mostly
+            right, but not always, so code checks each company before you can research it.
           </p>
+          <p>A company is left out, and search says it isn&apos;t covered yet, if it has:</p>
+          <Bullets items={LEFT_OUT} />
+          <p>It stays, with a warning on its page that the agent also reads, if it has:</p>
+          <Bullets items={WARNED} />
           <Suspense>
             <DataStatus />
           </Suspense>
           <p>
-            A company is dropped if its latest year is incomplete or it has fewer than 3 complete years. If
-            more than 3 of the 123 companies are missing on a day, nothing is updated, because missing peers
-            would distort the comparisons.
+            If too many companies are missing from a download, nothing is updated, because missing peers would
+            distort the comparisons.
           </p>
         </Section>
 
@@ -226,16 +261,21 @@ export default function MethodologyPage() {
           </p>
         </Section>
 
-        <Section title="Banks and NBFCs">
+        <Section title="Banks, NBFCs and insurers">
           <p>
-            Lending is their business, so EBITDA, ROCE, debt to equity and free cash flow say little about
-            them. They get these measures instead, along with ROE:
+            Money is their raw material, so EBITDA, ROCE and free cash flow say little about them. Banks and
+            NBFCs get these measures instead, along with ROE:
           </p>
           <Definitions rows={LENDER_RATIOS} />
+          <p>NBFCs, which lend but take few or no deposits, also get:</p>
+          <Definitions rows={NBFC_RATIOS} />
+          <p>Insurers get these, along with ROA and ROE:</p>
+          <Definitions rows={INSURER_RATIOS} />
           <p>
             Banks quote net interest margin on interest-earning assets only, so their own figure is higher
-            than this one. Yahoo has no bad loans (NPAs) or capital ratios. The agent looks for those in the
-            bank&apos;s own documents.
+            than this one. Yahoo has no bad loans (NPAs) or capital ratios, so the agent looks for those in the
+            bank&apos;s own documents, where it has them. It also has no embedded value, solvency or combined
+            ratio, which are how insurers are usually judged, so read their valuations with extra care.
           </p>
         </Section>
 
@@ -250,6 +290,10 @@ export default function MethodologyPage() {
 
         <Section title="Fair value">
           <p>Fair value is what a share would be worth if the market valued it like its peers.</p>
+          <p>
+            The largest companies have peers picked by hand. For the rest, code picks up to 8 peers in the
+            same industry whose market cap is 0.3 to 3 times as large, closest in size first.
+          </p>
           <ol className="list-decimal space-y-1 pl-5">
             <li>Take the P/E of each peer, and multiply by the company&apos;s earnings per share.</li>
             <li>
@@ -257,12 +301,18 @@ export default function MethodologyPage() {
               divide by the number of shares.
             </li>
             <li>Average the two methods. If only one gives a usable value, use that one.</li>
-            <li>For banks and NBFCs, the second method uses P/B and book value per share instead.</li>
+            <li>For banks, NBFCs and insurers, the second method uses P/B and book value per share instead.</li>
           </ol>
           <p>
             The low, middle and high values use the peers&apos; 25th percentile, median and 75th percentile.
-            At least 3 peers are needed. IndiGo, Tata Motors Passenger Vehicles and Bajaj Finserv have no fair
-            value, because no listed Indian company with usable data is a fair comparison.
+            At least 3 peers are needed. If fewer are close enough, the peer table is filled from the wider
+            sector, but there is no fair value. A few companies, such as IndiGo, have none because no listed
+            Indian company with usable data is a fair comparison.
+          </p>
+          <p>
+            With peers picked by code, a fair value more than double the price, or less than half, comes with
+            a warning. Past three times the price, or a third of it, it isn&apos;t shown, because that says
+            more about the peers than about the share.
           </p>
         </Section>
 
@@ -279,15 +329,16 @@ export default function MethodologyPage() {
           </p>
           <p>
             Many values come out below the price. That can mean the price is high, or that the market expects
-            more than these simple rules allow, such as faster growth for longer. There is no DCF for lenders,
-            companies that own a lender, and a few others where it would mislead. Each page gives the reason.
+            more than these simple rules allow, such as faster growth for longer. There is no DCF for banks,
+            NBFCs, insurers and companies that own one, or where the result would be under a tenth of the price. Each page gives the reason.
           </p>
         </Section>
 
         <Section title="Company documents">
           <p>
-            The agent can search each company&apos;s last four earnings calls and its latest annual report, in
-            the versions filed with the exchange or put on its website. It must name the document and page,
+            For the largest companies, the agent can search the last four earnings calls and the latest annual
+            report, in the versions filed with the exchange or put on their websites. For the rest it works from
+            the figures, and says so. It must name the document and page,
             and code checks that the search really returned that page. The timeline links to it, so you can
             read it yourself.
           </p>
@@ -323,10 +374,11 @@ export default function MethodologyPage() {
             </table>
           </div>
           <p>
-            Equity, assets, income and net income for the latest two years were also compared for all 45
-            companies you can research. Equity matched within 1% for every one. Net income differs more, for
-            the reason below, and by about half for companies such as Grasim and Bajaj Finserv that share
-            their profit with other owners.
+            The latest year was also compared for a random sample of smaller companies. Equity, total assets
+            and market cap matched within 2% for every one. Revenue did too for 9 in 10. Most of the rest pay
+            excise duty, such as alcohol and fuel companies: Yahoo counts it as revenue and Screener
+            doesn&apos;t, so their pages carry a warning. Net income differs more, for the reason below, and by
+            about half for companies such as Grasim and Bajaj Finserv that share their profit with other owners.
           </p>
           <p>
             Net income is lower because Screener&apos;s figure includes minority interest and ours

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { niceDate } from "@/lib/format";
 import type { comparePeers } from "@/lib/agent/tools";
+import type { Kind } from "@/lib/kinds";
 
 // The peer comparison table. It shows exactly what the agent's compare_peers tool
 // returns, so the table and the note can't disagree.
@@ -10,7 +11,7 @@ import type { comparePeers } from "@/lib/agent/tools";
 export type PeerData = Exclude<Awaited<ReturnType<typeof comparePeers>>, { error: string }>;
 type Row = Record<string, string> & { name: string };
 
-const COLUMNS = {
+const COLUMNS: Record<Kind, [key: string, label: string][]> = {
   company: [
     ["pe", "P/E"],
     ["ev_ebitda", "EV/EBITDA"],
@@ -21,7 +22,7 @@ const COLUMNS = {
     ["roce", "ROCE"],
     ["debt_to_equity", "Debt/equity"],
   ],
-  lender: [
+  bank: [
     ["pe", "P/E"],
     ["pb", "P/B"],
     ["net_interest_margin", "Net interest margin"],
@@ -29,6 +30,24 @@ const COLUMNS = {
     ["roe", "ROE"],
     ["equity_to_assets", "Equity/assets"],
     ["loan_growth", "Loan growth"],
+  ],
+  nbfc: [
+    ["pe", "P/E"],
+    ["pb", "P/B"],
+    ["total_income_growth", "Income growth"],
+    ["net_interest_margin", "Net interest margin"],
+    ["roa", "ROA"],
+    ["roe", "ROE"],
+    ["debt_to_equity", "Debt/equity"],
+  ],
+  insurer: [
+    ["pe", "P/E"],
+    ["pb", "P/B"],
+    ["total_income_growth", "Income growth"],
+    ["net_margin", "Net margin"],
+    ["claims_to_income", "Claims/income"],
+    ["roe", "ROE"],
+    ["equity_to_assets", "Equity/assets"],
   ],
 };
 

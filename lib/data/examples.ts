@@ -11,6 +11,9 @@ export const EXAMPLES = [
   { ticker: "INDIGO.NS", name: "IndiGo", question: "What is IndiGo's fair value, and should I buy it?" },
 ];
 
+// Offered when someone asks for a company we have never heard of.
+export const POPULAR = EXAMPLES.slice(0, 3).map(({ ticker, name }) => ({ ticker, name }));
+
 // The questions on the dashboard, by subject.
 const [titan, asianPaints, bel, axis, itc] = EXAMPLES;
 export const SUGGESTIONS = [

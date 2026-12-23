@@ -1,14 +1,14 @@
+import { cache } from "react";
 import { getDb } from "@/lib/data/db";
+import type { Kind } from "@/lib/kinds";
+import type { Company, Listed } from "@/lib/types";
 
 // Company details and chart figures for the pages.
 
-export type Company = { ticker: string; name: string; sector: string };
-
 // One company in the market map and on the Companies page. A figure is null when it
-// isn't available. For lenders, margin is net interest margin and growth is the
-// growth of net interest income.
+// isn't available. What margin and growth mean for each kind is in lib/kinds.ts.
 export type CompanyRow = Company & {
-  kind: "company" | "lender";
+  kind: Kind;
   price: number | null;
   change: number | null; // the last trading day's move: 0.012 is +1.2%
   market_cap_cr: number | null;
@@ -33,7 +33,8 @@ export async function getCompanies() {
     select c.ticker, c.name, c.sector, c.kind, s.price, s.market_cap_cr, s.pe, s.pb, s.ev_ebitda, s.dividend_yield,
            d.closes[1] / nullif(d.closes[2], 0) - 1 as change,
            r.roe, r.roce, r.net_margin, r.debt_to_equity, r.pat_growth as profit_growth,
-           coalesce(r.nim, r.ebitda_margin) as margin, coalesce(r.nii_growth, r.revenue_growth) as growth,
+           case c.kind when 'company' then r.ebitda_margin when 'insurer' then r.net_margin else r.nim end as margin,
+           case c.kind when 'bank' then r.nii_growth else r.revenue_growth end as growth,
            s.price / nullif(v.fair_value_mid, 0) - 1 as vs_fair_value
     from companies c
     left join lateral (select * from snapshots where ticker = c.ticker order by as_of desc limit 1) s on true
@@ -43,40 +44,62 @@ export async function getCompanies() {
       select array_agg(close order by date desc) as closes
       from (select date, close from price_history where ticker = c.ticker order by date desc limit 2) last_two
     ) d on true
-    where cardinality(c.peer_group) > 0 order by lower(c.name)`;
+    where c.covered order by lower(c.name)`;
   return rows as CompanyRow[];
 }
 
-// Only the names, for the search boxes.
-export async function getCompanyList() {
+// Every name we know, for the search boxes: the ones people can research, largest first,
+// then the ones whose data isn't good enough yet, each with the largest similar companies
+// to try. A page that needs it twice reads it once.
+export const getCompanyList = cache(async () => {
   const rows = await getDb()`
-    select ticker, name, sector from companies
-    where cardinality(peer_group) > 0 order by lower(name)`;
-  return rows as Company[];
+    select c.ticker, c.name, c.sector, case when not c.covered then coalesce(similar_ones.list, '[]') end as instead
+    from companies c
+    left join lateral (
+      select jsonb_agg(jsonb_build_object('ticker', ticker, 'name', name)) as list
+      from (
+        select o.ticker, o.name from companies o
+        join lateral (select market_cap_cr from snapshots where ticker = o.ticker order by as_of desc limit 1) s on true
+        where not c.covered and o.covered and o.kind = c.kind and o.sector = c.sector
+        order by coalesce(o.industry = c.industry, false) desc, s.market_cap_cr desc limit 3
+      ) largest
+    ) similar_ones on true
+    left join lateral (select market_cap_cr from snapshots where ticker = c.ticker order by as_of desc limit 1) size on true
+    order by c.covered desc, size.market_cap_cr desc nulls last, lower(c.name)`;
+  return rows.map(({ instead, ...company }) => (instead ? { ...company, instead } : company)) as Listed[];
+});
+
+// The same for one ticker, or undefined if we have never heard of it.
+export async function getUncovered(ticker: string) {
+  return (await getCompanyList()).find((company) => company.ticker === ticker && company.instead);
 }
 
 export async function getCompany(ticker: string) {
   const [row] = await getDb()`
-    select ticker, name, sector, kind, notes, about from companies
-    where ticker = ${ticker} and cardinality(peer_group) > 0`;
-  return row as (Company & { kind: "company" | "lender"; notes: string[]; about: string | null }) | undefined;
+    select ticker, name, sector, kind, notes, about,
+           exists (select from documents where ticker = companies.ticker) as has_documents
+    from companies
+    where ticker = ${ticker} and covered`;
+  return row as (Company & { kind: Kind; notes: string[]; about: string | null; has_documents: boolean }) | undefined;
 }
 
+// What the first, second and last are for each kind of company is in lib/kinds.ts.
 export type ChartYear = {
   year: string;
-  income: number | null; // ₹ crore: revenue, or net interest income for a lender
-  margin: number | null; // decimals: EBITDA margin, or net interest margin for a lender
+  income: number | null; // ₹ crore
+  margin: number | null; // decimals
   roe: number | null;
-  last: number | null; // ₹ crore: free cash flow, or loans for a lender
+  last: number | null; // ₹ crore
 };
 
 // The last 4 years for the charts, oldest first.
 export async function getChartYears(ticker: string) {
   const rows = await getDb()`
-    select 'FY' || fiscal_year as year, coalesce(f.nii_cr, f.revenue_cr) as income,
-           coalesce(r.nim, r.ebitda_margin) as margin, r.roe,
-           coalesce(f.loans_cr, f.fcf_cr) as last
-    from financials f join ratios r using (ticker, fiscal_year)
+    select 'FY' || fiscal_year as year, r.roe,
+           case c.kind when 'bank' then f.nii_cr else f.revenue_cr end as income,
+           case c.kind when 'company' then r.ebitda_margin when 'insurer' then r.net_margin else r.nim end as margin,
+           case c.kind when 'company' then f.fcf_cr when 'insurer' then f.claims_cr else f.loans_cr end as last
+    from financials f join ratios r using (ticker, fiscal_year) join companies c using (ticker)
     where ticker = ${ticker} order by fiscal_year desc limit 4`;
   return rows.reverse() as ChartYear[];
 }
@@ -108,8 +131,8 @@ export type Overview = {
   fair_value_high: number | null;
   method_note: string | null;
   by_method: { name: string; low: number; mid: number; high: number }[] | null;
-  debt_to_equity: number | null; // companies only
-  equity_to_assets: number | null; // banks and NBFCs only
+  debt_to_equity: number | null; // companies and NBFCs
+  equity_to_assets: number | null; // banks, NBFCs and insurers
 };
 
 export async function getOverview(ticker: string) {
@@ -124,7 +147,7 @@ export async function getOverview(ticker: string) {
   return row as Overview | undefined;
 }
 
-// Daily closing prices for up to 5 years, oldest first.
+// Daily closing prices for up to 2 years, oldest first.
 export type PricePoint = { day: string; close: number };
 
 export async function getPrices(ticker: string) {
@@ -142,7 +165,7 @@ export async function getHills() {
     from price_history
     where ticker in (
       select ticker from snapshots join companies using (ticker)
-      where cardinality(peer_group) > 0 and as_of = (select max(as_of) from snapshots)
+      where covered and as_of = (select max(as_of) from snapshots)
       order by market_cap_cr desc nulls last limit 3
     ) and date > current_date - 365
     group by ticker`;
@@ -154,11 +177,9 @@ export async function getHills() {
   });
 }
 
-// How many companies can be researched, and the date of the newest prices.
-export async function getDataStatus() {
-  const [row] = await getDb()`
-    select (select count(*)::int from companies where cardinality(peer_group) > 0) as companies,
-           (select count(*)::int from documents) as documents,
-           (select to_char(max(as_of), 'FMDD Month YYYY') from snapshots) as date`;
-  return { companies: row.companies as number, documents: row.documents as number, date: (row.date as string).replace(/\s+/g, " ") };
+// The date of the newest prices, such as "23 December 2026". The site never says how many
+// companies it covers.
+export async function getPriceDate() {
+  const [row] = await getDb()`select to_char(max(as_of), 'FMDD FMMonth YYYY') as date from snapshots`;
+  return row.date as string;
 }

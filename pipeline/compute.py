@@ -1,6 +1,6 @@
 """Step 2 of the pipeline: calculate every ratio, growth rate and valuation.
 
-This is the only place in the project where financial maths happens. The AI
+This is where the ratios and multiples are worked out (dcf.py and peers.py do the rest). The AI
 never calculates anything. Every function here is "pure": numbers in, numbers
 out, no internet and no database. That makes each one easy to test.
 
@@ -16,7 +16,7 @@ ONE_OFF_LIMIT = 1.25  # profit this far above normal counts as distorted
 SOURCE = "Yahoo Finance via yfinance"
 
 
-# --- Ratios: the formulas in CLAUDE.md --------------------------------------
+# --- Ratios: the formulas in pipeline/CLAUDE.md --------------------------------------
 
 
 def divide(top, bottom):
@@ -202,6 +202,32 @@ def high_low_52w(days):
     return max(d["high"] for d in year), min(d["low"] for d in year)
 
 
+# --- From a price to multiples --------------------------------------------------
+
+
+def make_snapshot(ticker, as_of, price, high_52w, low_52w, inputs):
+    """The day's row of prices and multiples.
+
+    inputs holds what changes only when new accounts come out: earnings per share, equity,
+    debt and so on. The weekly run works those out and saves them. The daily run only has
+    new prices, and uses the saved ones.
+    """
+    market_cap_cr = price * inputs["shares_cr"]
+    net_debt_cr = inputs["net_debt_cr"]
+    return {
+        "ticker": ticker,
+        "as_of": as_of,
+        "price": price,
+        "market_cap_cr": market_cap_cr,
+        "pe": multiple(price, inputs["eps"]),
+        "pb": multiple(market_cap_cr, inputs["equity_cr"]),
+        "ev_ebitda": None if net_debt_cr is None else multiple(market_cap_cr + net_debt_cr, inputs["usable_ebitda_cr"]),
+        "dividend_yield": divide(inputs["dividend_per_share"], price),
+        "high_52w": high_52w,
+        "low_52w": low_52w,
+    }
+
+
 # --- Putting it together: one row per database table --------------------------
 
 
@@ -311,9 +337,18 @@ def compute_company(raw):
     if usable_ebitda != latest["ebitda_cr"]:
         notes.append("One-off gains removed from EBITDA for EV/EBITDA.")
 
-    market_cap_cr = price * shares / CRORE
-    net_debt_cr = net_debt(latest["total_debt_cr"], latest["cash_cr"])
-    pe = multiple(price, eps)
+    # Today's share count, not the year-end one, so that bonus issues since then don't
+    # distort anything per share.
+    inputs = {
+        "eps": eps,
+        "equity_cr": latest["total_equity_cr"],
+        "shares_cr": shares / CRORE,
+        "usable_ebitda_cr": usable_ebitda,
+        "net_debt_cr": net_debt(latest["total_debt_cr"], latest["cash_cr"]),
+        "dividend_per_share": raw["dividend_per_share"],
+    }
+    snapshot = make_snapshot(raw["ticker"], raw["as_of"], price, raw["high_52w"], raw["low_52w"], inputs)
+    pe = snapshot["pe"]
 
     if eps is None:
         notes.append("No P/E: the last four quarters are incomplete.")
@@ -322,30 +357,19 @@ def compute_company(raw):
     elif raw["yahoo_pe"] and profit == reported and abs(pe / raw["yahoo_pe"] - 1) > 0.15:
         notes.append(f"Our P/E ({pe:.1f}) differs from Yahoo's own ({raw['yahoo_pe']:.1f}).")
 
-    snapshot = {
-        "ticker": raw["ticker"],
-        "as_of": raw["as_of"],
-        "price": price,
-        "market_cap_cr": market_cap_cr,
-        "pe": pe,
-        "pb": multiple(market_cap_cr, latest["total_equity_cr"]),
-        "ev_ebitda": multiple(market_cap_cr + net_debt_cr, usable_ebitda),
-        "dividend_yield": divide(raw["dividend_per_share"], price),
-        "high_52w": raw["high_52w"],
-        "low_52w": raw["low_52w"],
-    }
     return {
         "snapshot": snapshot,
         "financials": financials,
         "ratios": make_ratios(financials),
         "notes": notes,
-        # Kept for the fair value step. Today's share count, not the year-end
-        # one, so that bonus issues since then don't distort the result.
-        "eps": eps,
-        "usable_ebitda_cr": usable_ebitda,
-        "net_debt_cr": net_debt_cr,
-        "shares_cr": shares / CRORE,
+        "inputs": inputs,
     }
+
+
+def nothing_worked(peer_snapshots):
+    if len(peer_snapshots) < MIN_PEERS:
+        return f"No fair value: fewer than {MIN_PEERS} similar companies to compare with."
+    return "No fair value: neither method gave a usable value."
 
 
 def by_method(ranges):
@@ -362,9 +386,10 @@ def compute_valuation(company, peer_snapshots, no_valuation=None):
     pe_range = peer_range([peer["pe"] for peer in peer_snapshots])
     ev_range = peer_range([peer["ev_ebitda"] for peer in peer_snapshots])
 
-    from_pe = fair_values_from_pe(pe_range, company["eps"])
+    inputs = company["inputs"]
+    from_pe = fair_values_from_pe(pe_range, inputs["eps"])
     from_ev = fair_values_from_ev_ebitda(
-        ev_range, company["usable_ebitda_cr"], company["net_debt_cr"], company["shares_cr"]
+        ev_range, inputs["usable_ebitda_cr"], inputs["net_debt_cr"], inputs["shares_cr"]
     )
     fair = None if no_valuation else combine(from_pe, from_ev)
 
@@ -380,7 +405,7 @@ def compute_valuation(company, peer_snapshots, no_valuation=None):
     elif from_ev:
         note = f"One method only: {ev_text}. P/E did not give a usable value."
     else:
-        note = "No fair value: neither method gave a usable value."
+        note = nothing_worked(peer_snapshots)
 
     low, mid, high = fair or (None, None, None)
     p25, median, p75 = pe_range or (None, None, None)
@@ -399,13 +424,17 @@ def compute_valuation(company, peer_snapshots, no_valuation=None):
     }
 
 
-# --- Banks and NBFCs ----------------------------------------------------------
-# Lending money is their business, so EBITDA, ROCE, debt to equity and free cash
-# flow mean little for them. These are the measures that do.
+# --- Banks, NBFCs and insurers ---------------------------------------------------
+# Money is their raw material, so EBITDA, ROCE and free cash flow mean little for them. These
+# are the measures that do. "Financial" below means any of the three.
+
+FINANCIAL = ("bank", "nbfc", "insurer")
 
 
 def net_interest_income(interest_income, interest_expense):
     """What a lender earns on loans, less what it pays for its money."""
+    if interest_income is None or interest_expense is None:
+        return None
     return interest_income - interest_expense
 
 
@@ -424,56 +453,99 @@ def equity_to_assets(equity, assets):
     return divide(equity, assets)
 
 
-def make_lender_financials(raw):
-    return [
-        {
+def claims_to_income(claims, income):
+    """An insurer's claims and benefits as a share of its whole income. Not the "claims ratio"
+    insurers quote, which is on premiums only: Yahoo doesn't show those separately."""
+    return divide(claims, income)
+
+
+# An NBFC should earn most of its income as interest. For some of them Yahoo files nearly all
+# of it under another name, and shows Rs 189 crore of interest on Rs 11,147 crore of income.
+MIN_INTEREST_SHARE = 0.4
+
+
+def interest_is_usable(years):
+    """Does Yahoo's split of an NBFC's income into interest look right, in every year?"""
+    return all(
+        year.get("interest_income") is not None
+        and year.get("interest_expense") is not None
+        and year["interest_income"] >= year["revenue"] * MIN_INTEREST_SHARE
+        for year in years
+    )
+
+
+def in_crore(value):
+    return None if value is None else value / CRORE
+
+
+def make_financial_accounts(raw, kind):
+    """Yearly line items in Rs crore, for a bank, NBFC or insurer. Oldest first."""
+    interest = kind == "bank" or (kind == "nbfc" and interest_is_usable(raw["years"]))
+    rows = []
+    for year in raw["years"]:
+        row = {
             "ticker": raw["ticker"],
             "fiscal_year": year["period_end"].year,
             "period_end": year["period_end"],
-            "nii_cr": net_interest_income(year["interest_income"], year["interest_expense"]) / CRORE,
-            "interest_income_cr": year["interest_income"] / CRORE,
-            "loans_cr": year["loans"] / CRORE,
-            "net_income_cr": year["net_income"] / CRORE,
-            "total_assets_cr": year["total_assets"] / CRORE,
-            "total_equity_cr": year["total_equity"] / CRORE,
-            "total_debt_cr": year["total_debt"] / CRORE,
-            "shares_cr": year["shares"] / CRORE,
+            "net_income_cr": in_crore(year["net_income"]),
+            "total_assets_cr": in_crore(year["total_assets"]),
+            "total_equity_cr": in_crore(year["total_equity"]),
+            "total_debt_cr": in_crore(year.get("total_debt")),
+            "shares_cr": in_crore(year["shares"]),
             "source": SOURCE,
         }
-        for year in raw["years"]
-    ]
-
-
-def make_lender_ratios(financials):
-    rows = []
-    for i, now in enumerate(financials):
-        last = financials[i - 1] if i > 0 else {}
-        if last and not 350 <= (now["period_end"] - last["period_end"]).days <= 380:
-            last = {}
-        rows.append(
-            {
-                "ticker": now["ticker"],
-                "fiscal_year": now["fiscal_year"],
-                "nim": net_interest_margin(now["nii_cr"], now["total_assets_cr"], last.get("total_assets_cr")),
-                "roa": roa(now["net_income_cr"], now["total_assets_cr"], last.get("total_assets_cr")),
-                "roe": roe(now["net_income_cr"], now["total_equity_cr"], last.get("total_equity_cr")),
-                "equity_to_assets": equity_to_assets(now["total_equity_cr"], now["total_assets_cr"]),
-                "nii_growth": growth(now["nii_cr"], last.get("nii_cr")),
-                "loan_growth": growth(now["loans_cr"], last.get("loans_cr")),
-                "pat_growth": growth(now["net_income_cr"], last.get("net_income_cr")),
-            }
-        )
+        if kind != "bank":
+            row["revenue_cr"] = in_crore(year["revenue"])
+        if kind != "insurer":
+            row["loans_cr"] = in_crore(year.get("loans"))
+        if interest:
+            row["interest_income_cr"] = in_crore(year["interest_income"])
+            row["nii_cr"] = in_crore(net_interest_income(year["interest_income"], year["interest_expense"]))
+        if kind == "insurer":
+            row["claims_cr"] = in_crore(year.get("claims"))
+        rows.append(row)
     return rows
 
 
-def compute_lender(raw):
-    """The same job as compute_company, for a bank or NBFC."""
+def make_financial_ratios(accounts, kind):
+    rows = []
+    for i, now in enumerate(accounts):
+        last = accounts[i - 1] if i > 0 else {}
+        if last and not 350 <= (now["period_end"] - last["period_end"]).days <= 380:
+            last = {}
+        row = {
+            "ticker": now["ticker"],
+            "fiscal_year": now["fiscal_year"],
+            "roa": roa(now["net_income_cr"], now["total_assets_cr"], last.get("total_assets_cr")),
+            "roe": roe(now["net_income_cr"], now["total_equity_cr"], last.get("total_equity_cr")),
+            "equity_to_assets": equity_to_assets(now["total_equity_cr"], now["total_assets_cr"]),
+            "pat_growth": growth(now["net_income_cr"], last.get("net_income_cr")),
+        }
+        if kind != "insurer":
+            row["nim"] = net_interest_margin(now.get("nii_cr"), now["total_assets_cr"], last.get("total_assets_cr"))
+            row["nii_growth"] = growth(now.get("nii_cr"), last.get("nii_cr"))
+            row["loan_growth"] = growth(now["loans_cr"], last.get("loans_cr"))
+        if kind != "bank":
+            row["revenue_growth"] = growth(now["revenue_cr"], last.get("revenue_cr"))
+            row["net_margin"] = net_margin(now["net_income_cr"], now["revenue_cr"])
+        if kind == "nbfc":  # a bank's deposits aren't in its debt, so this would flatter it
+            row["debt_to_equity"] = debt_to_equity(now["total_debt_cr"], now["total_equity_cr"])
+        if kind == "insurer":
+            row["claims_to_income"] = claims_to_income(now["claims_cr"], now["revenue_cr"])
+        rows.append(row)
+    return rows
+
+
+def compute_financial(raw, kind):
+    """The same job as compute_company, for a bank, NBFC or insurer."""
     notes = []
     if raw["currency_label"] != "INR":
         raise ValueError(f"accounts may not be in rupees ({raw['currency_label']})")
     price, shares = raw["price"], raw["shares"]
-    financials = make_lender_financials(raw)
-    latest = financials[-1]
+    accounts = make_financial_accounts(raw, kind)
+    latest = accounts[-1]
+    if kind == "nbfc" and "nii_cr" not in latest:
+        notes.append("Yahoo doesn't show this lender's interest income properly, so net interest margin isn't available.")
 
     for year in raw["years"][-2:]:
         if without_one_offs(year["net_income"], year["normalized_income"]) != year["net_income"]:
@@ -506,40 +578,36 @@ def compute_lender(raw):
     else:
         equity_cr, equity_date = latest["total_equity_cr"], latest["period_end"]
 
-    market_cap_cr = price * shares / CRORE
-    return {
-        "snapshot": {
-            "ticker": raw["ticker"],
-            "as_of": raw["as_of"],
-            "price": price,
-            "market_cap_cr": market_cap_cr,
-            "pe": multiple(price, eps),
-            "pb": multiple(market_cap_cr, equity_cr),
-            "ev_ebitda": None,
-            "dividend_yield": divide(raw["dividend_per_share"], price),
-            "high_52w": raw["high_52w"],
-            "low_52w": raw["low_52w"],
-        },
-        "financials": financials,
-        "ratios": make_lender_ratios(financials),
-        "notes": notes,
+    inputs = {
         "eps": eps,
-        "book_value_per_share": equity_cr / (shares / CRORE),
-        "book_value_date": equity_date,
+        "equity_cr": equity_cr,
+        "equity_month": f"{equity_date:%B %Y}",
+        "shares_cr": shares / CRORE,
+        "usable_ebitda_cr": None,
+        "net_debt_cr": None,
+        "dividend_per_share": raw["dividend_per_share"],
+    }
+    return {
+        "snapshot": make_snapshot(raw["ticker"], raw["as_of"], price, raw["high_52w"], raw["low_52w"], inputs),
+        "financials": accounts,
+        "ratios": make_financial_ratios(accounts, kind),
+        "notes": notes,
+        "inputs": inputs,
     }
 
 
-def compute_lender_valuation(company, peer_snapshots, no_valuation=None):
-    """Fair value range from peers' P/E and P/B, the two multiples used for lenders."""
+def compute_financial_valuation(company, peer_snapshots, no_valuation=None):
+    """Fair value range from peers' P/E and P/B, the two multiples used for banks, NBFCs and insurers."""
+    inputs = company["inputs"]
     pe_range = peer_range([peer["pe"] for peer in peer_snapshots])
     pb_range = peer_range([peer["pb"] for peer in peer_snapshots])
     # A multiple times a per-share figure, so the P/E function works for P/B too.
-    from_pe = fair_values_from_pe(pe_range, company["eps"])
-    from_pb = fair_values_from_pe(pb_range, company["book_value_per_share"])
+    from_pe = fair_values_from_pe(pe_range, inputs["eps"])
+    from_pb = fair_values_from_pe(pb_range, inputs["equity_cr"] / inputs["shares_cr"])
     fair = None if no_valuation else combine(from_pe, from_pb)
 
     pe_text = "peer P/E x EPS of the last four quarters"
-    pb_text = f"peer P/B x book value per share in {company['book_value_date']:%B %Y}"
+    pb_text = f"peer P/B x book value per share in {inputs['equity_month']}"
     if no_valuation:
         note = no_valuation
     elif from_pe and from_pb:
@@ -547,7 +615,7 @@ def compute_lender_valuation(company, peer_snapshots, no_valuation=None):
     elif fair:
         note = f"One method only: {pe_text if from_pe else pb_text}."
     else:
-        note = "No fair value: neither method gave a usable value."
+        note = nothing_worked(peer_snapshots)
 
     low, mid, high = fair or (None, None, None)
     p25, median, p75 = pe_range or (None, None, None)

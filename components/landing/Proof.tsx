@@ -2,17 +2,17 @@ import { ArrowRight, Check, X } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CountUp } from "@/components/landing/CountUp";
+import { tools } from "@/lib/agent/tools";
 import { passed, results } from "@/lib/data/evals";
 
-// What the site covers, and how the agent did in its tests. Any it failed are listed first.
+// How the agent did in its tests. Any it failed are listed first.
 
 const SHOWN = 5; // questions in the short table
 
-export function Proof({ companies, documents, date }: { companies: number; documents: number; date: string }) {
+export function Proof({ date }: { date: string }) {
   const tiles: [ReactNode, string][] = [
-    [<CountUp key="c" value={companies} />, "Nifty 50 companies"],
-    [<CountUp key="d" value={documents} />, "company documents indexed"],
     [<span key="e"><CountUp value={passed} />/{results.length}</span>, "test questions passed"],
+    [<CountUp key="t" value={Object.keys(tools).length} />, "tools the agent can pick from"],
     [date.replace(/ \d{4}$/, "").replace(/ (\w{3})\w*/, " $1"), "last data refresh"],
   ];
   // Fails first, then one question of each kind.
@@ -24,7 +24,7 @@ export function Proof({ companies, documents, date }: { companies: number; docum
     <section aria-labelledby="proof-title" className="border-y border-line bg-raise">
       <div className="mx-auto max-w-7xl px-5 py-24 sm:px-8 lg:py-28">
         <h2 id="proof-title" className="headline text-balance text-4xl sm:text-5xl">Tested on {results.length} real questions</h2>
-        <dl className="mt-12 grid grid-cols-2 gap-y-10 lg:grid-cols-4">
+        <dl className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-3">
           {tiles.map(([value, label]) => (
             <div key={label} className="flex flex-col-reverse justify-end border-l border-line-strong pl-5">
               <dt className="mt-2 text-sm text-muted">{label}</dt>

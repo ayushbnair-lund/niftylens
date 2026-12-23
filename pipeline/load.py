@@ -1,19 +1,20 @@
 """Step 3 of the pipeline: save the results in the Postgres database (Neon).
 
 The database address is a secret called DATABASE_URL. It comes from the
-environment (on GitHub) or from .env.local (on your Mac), never from the code. Running the pipeline twice updates rows instead of duplicating
-them.
+environment (on GitHub) or from .env.local (on your Mac), never from the code.
+Running the pipeline twice updates rows instead of duplicating them.
 """
 
 import os
 from pathlib import Path
 
 import psycopg
+import psycopg.rows
 from psycopg.types.json import Jsonb
 
 ENV_FILE = Path(__file__).parent.parent / ".env.local"
 
-# The tables from CLAUDE.md. The website fills agent_runs.
+# The tables, explained in pipeline/CLAUDE.md. The website fills agent_runs.
 CREATE_TABLES = """
 create table if not exists companies (
     ticker text primary key,
@@ -128,6 +129,19 @@ create table if not exists dcf (
     primary key (ticker, as_of)
 );
 
+-- Added with wider coverage.
+alter table companies
+    add column if not exists tier int,                  -- 1: hand-made peers and filings. 2: automatic. Empty: only a peer
+    add column if not exists covered boolean not null default false,  -- can people research it?
+    add column if not exists quality text,              -- what the quality gate said: ok, marked or hidden
+    add column if not exists quality_reasons text[] not null default '{}',
+    add column if not exists inputs jsonb;              -- what the daily run needs besides the price
+alter table ratios
+    add column if not exists claims_to_income double precision;
+alter table financials
+    add column if not exists claims_cr double precision;
+create index if not exists companies_covered on companies (ticker) where covered;
+
 -- What companies say: earnings calls and annual reports, in short pieces.
 create table if not exists documents (
     id bigint generated always as identity primary key,
@@ -188,7 +202,27 @@ KEYS = {
 }
 
 
-JSON_COLUMNS = {"years", "grid", "by_method"}  # stored as lists, not as columns
+JSON_COLUMNS = {"years", "grid", "by_method", "inputs"}  # stored whole, not as columns
+
+
+# Neon's free plan has room for half a gigabyte, so old rows go. The site only ever reads a
+# company's newest valuation and DCF.
+TRIM = """
+delete from price_history where date < current_date - interval '750 days';
+delete from snapshots where as_of < current_date - interval '60 days'
+    and as_of < (select max(as_of) from snapshots newer where newer.ticker = snapshots.ticker);
+delete from valuation where as_of < (select max(as_of) from valuation newer where newer.ticker = valuation.ticker);
+delete from dcf where as_of < (select max(as_of) from dcf newer where newer.ticker = dcf.ticker);
+"""
+
+
+# A company that isn't covered keeps its name, so the site can say so, but none of its
+# figures: old ones could otherwise turn up as if they were right.
+HIDE = "".join(
+    f"delete from {table} using companies c where c.ticker = {table}.ticker "
+    "and not c.covered and c.tier is not null;\n"
+    for table in ["snapshots", "financials", "ratios", "valuation", "dcf", "price_history"]
+)
 
 
 # Each saved run keeps what its tools returned, so visitors can inspect it. That is
@@ -228,7 +262,7 @@ def upsert(cursor, table, rows):
     # Banks and companies fill different columns, so collect them all.
     columns = list(dict.fromkeys(column for row in rows for column in row))
     rows = [
-        {c: Jsonb(row[c]) if isinstance(row.get(c), list) and c in JSON_COLUMNS else row.get(c) for c in columns}
+        {c: Jsonb(row[c]) if c in JSON_COLUMNS and row.get(c) is not None else row.get(c) for c in columns}
         for row in rows
     ]
     updates = [f"{c} = excluded.{c}" for c in columns if c not in KEYS[table]]
@@ -240,15 +274,31 @@ def upsert(cursor, table, rows):
     )
 
 
-def save(tables, run):
-    """Saves everything in one go. If any part fails, nothing is changed."""
+def connect():
     # prepare_threshold=None: Neon can share one connection between programs, and
     # queries remembered from an earlier run would then clash.
-    with psycopg.connect(database_url(), prepare_threshold=None) as connection:
+    return psycopg.connect(database_url(), prepare_threshold=None)
+
+
+def save(tables, run, listed=None):
+    """Saves everything in one go. If any part fails, nothing is changed.
+
+    listed: every ticker we follow, given by the full run. Anything else in the database has
+    left the list, so it stops being covered.
+    """
+    with connect() as connection:
         with connection.cursor() as cursor:
             cursor.execute(CREATE_TABLES)
             for table in KEYS:  # companies first: the others refer to it
-                upsert(cursor, table, tables[table])
+                upsert(cursor, table, tables.get(table, []))
+            if listed:
+                cursor.execute(
+                    "update companies set covered = false, quality = 'hidden', "
+                    "quality_reasons = '{No longer on our list.}' where not ticker = any(%s)",
+                    [listed],
+                )
+                cursor.execute(HIDE)
+            cursor.execute(TRIM)
             cursor.execute(CLEAN_UP)
             cursor.execute(
                 "insert into pipeline_runs "
@@ -257,3 +307,21 @@ def save(tables, run):
                 "%(tickers_ok)s, %(tickers_failed)s, %(notes)s)",
                 run,
             )
+
+
+def read_saved():
+    """What the daily run starts from: each company's saved inputs, accounts and last price."""
+    with connect() as connection:
+        connection.row_factory = psycopg.rows.dict_row
+        companies = connection.execute(
+            "select c.ticker, c.peer_group, c.covered, c.inputs, s.price, s.as_of, s.high_52w, s.low_52w "
+            "from companies c join lateral "
+            "(select * from snapshots where ticker = c.ticker order by as_of desc limit 1) s on true "
+            "where c.inputs is not null and (c.covered or c.tier is null)"
+        ).fetchall()
+        financials = connection.execute("select * from financials order by ticker, fiscal_year").fetchall()
+    saved = {row["ticker"]: {**row, "financials": []} for row in companies}
+    for year in financials:
+        if year["ticker"] in saved:
+            saved[year["ticker"]]["financials"].append(year)
+    return saved

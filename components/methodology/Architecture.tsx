@@ -9,13 +9,13 @@ import { Fragment, useState } from "react";
 type Part = { id: string; name: string; short: string; icon: LucideIcon; more: string };
 
 const UPDATE: Part[] = [
-  { id: "yahoo", name: "Yahoo Finance", short: "Accounts and prices", icon: LineChart, more: "Four years of accounts and five years of daily prices, fetched through the yfinance library. Yahoo often blocks requests from website servers, so this never happens while you wait." },
-  { id: "documents", name: "Company PDFs", short: "Calls and annual reports", icon: FileText, more: "The last four earnings calls and the latest annual report of each company, in the versions filed with the exchange or put on its website. Each page is stored with its number, so a note can point to it." },
-  { id: "pipeline", name: "Python pipeline", short: "Does all the maths", icon: Cog, more: "Works out every ratio, peer comparison, fair value and DCF. The formulas are covered by automatic tests. If too many companies are missing on a day, it saves nothing and the site keeps the last good data." },
+  { id: "yahoo", name: "Yahoo Finance", short: "Accounts and prices", icon: LineChart, more: "Four years of accounts and two years of daily prices, fetched through the yfinance library. Yahoo often blocks requests from website servers, so this never happens while you wait." },
+  { id: "documents", name: "Company PDFs", short: "Calls and annual reports", icon: FileText, more: "The last four earnings calls and the latest annual report of the largest companies, in the versions filed with the exchange or put on its website. Each page is stored with its number, so a note can point to it." },
+  { id: "pipeline", name: "Python pipeline", short: "Does all the maths", icon: Cog, more: "Works out every ratio, peer comparison, fair value and DCF. It also checks that each company's figures make sense, and leaves out the ones that don't. If too many companies are missing on a day, it saves nothing and the site keeps the last good data." },
   { id: "database", name: "Database", short: "Every figure, dated", icon: Database, more: "A Postgres database that holds each figure with its source and date. This is the only place the two halves meet: the pipeline writes to it, and the agent's tools read from it." },
 ];
 const QUESTION: Part[] = [
-  { id: "question", name: "Your question", short: "In plain English", icon: MessageCircleQuestion, more: "You ask about one company. The question goes to the AI model with a set of rules, listed further down this page. A follow-up also carries the earlier answers." },
+  { id: "question", name: "Your question", short: "In plain English", icon: MessageCircleQuestion, more: "You ask about a company. If it isn't covered yet, you are told so straight away, with similar ones to try. The question goes to the AI model with a set of rules, listed further down this page. A follow-up also carries the earlier answers." },
   { id: "agent", name: "AI agent", short: "Plans and reads", icon: Bot, more: "Google's Gemini model decides what to look up, reads what comes back, and looks up more if it needs to, for up to 8 rounds. It never does maths and never uses a number from memory." },
   { id: "tools", name: "9 tools", short: "Read the database", icon: Wrench, more: "Small pieces of code the agent can call, such as compare_peers and search_documents. They hand over finished text like \"37.1%\", so there is nothing for the AI to calculate. It can't reach anything else." },
   { id: "check", name: "Safety check", short: "Every number, every page", icon: ShieldCheck, more: "Code compares every number and cited page in the note with what the tools returned. If one doesn't match, the AI rewrites the note once, then a backup model tries, then you see an error instead of an unsourced number." },
@@ -69,7 +69,7 @@ export function Architecture() {
   return (
     <div className="rounded-xl border border-line bg-raise p-5 sm:p-6">
       <div className="space-y-7">
-        {lane("Every weekday evening", UPDATE)}
+        {lane("Prices every weekday, accounts every weekend", UPDATE)}
         {lane("When you ask a question", QUESTION)}
       </div>
       <div aria-live="polite" className="mt-6 min-h-32 border-t border-line pt-5 sm:min-h-24">

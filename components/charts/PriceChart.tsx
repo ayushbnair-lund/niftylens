@@ -6,13 +6,13 @@ import { Change } from "@/components/shared/Change";
 import type { PricePoint } from "@/lib/data/companies";
 import { niceDate, rupees } from "@/lib/format";
 
-// Daily closing prices, for up to 5 years.
+// Daily closing prices, for up to 2 years.
 
 const PERIODS = [
   { label: "1M", months: 1 },
   { label: "6M", months: 6 },
   { label: "1Y", months: 12 },
-  { label: "5Y", months: 60 },
+  { label: "2Y", months: 24 },
 ];
 
 // "Mar 2025" on a long chart, "3 Mar" on a short one.

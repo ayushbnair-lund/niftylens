@@ -13,3 +13,6 @@ Company documents, DCF, Excel export, banks and NBFCs. (Accounts were added too,
 
 ## Redesign (December 2026)
 New interface following `UI_SPEC.md`: app frame, research workspace, dashboard, company profile, screener, compare, history, front page. Sign-in was removed. Files were grouped by area, each with its own guide.
+
+## Wider coverage (December 2026)
+From the Nifty 50 to NSE's list of 500, in two tiers, with a quality gate, automatic peer groups, and separate ratios for banks, NBFCs and insurers. Prices update on weekdays and everything else at the weekend. The site no longer says how many companies it covers, and says so gracefully when one isn't.

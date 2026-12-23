@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Change } from "@/components/shared/Change";
 import { Sparkline } from "@/components/charts/Sparkline";
 import type { ChartYear, Overview, PricePoint } from "@/lib/data/companies";
+import { type Kind, isFinancial } from "@/lib/kinds";
 import { companyLink } from "@/lib/links";
 import { crore, niceDate, percent, rupees, times } from "@/lib/format";
 
@@ -14,7 +15,7 @@ export function CompanyPane({
   prices,
   latest,
 }: {
-  company: { ticker: string; name: string; sector: string; kind: "company" | "lender" };
+  company: { ticker: string; name: string; sector: string; kind: Kind };
   overview?: Overview;
   prices: PricePoint[];
   latest?: ChartYear;
@@ -26,7 +27,7 @@ export function CompanyPane({
         ["Market cap", overview.market_cap_cr ? crore(overview.market_cap_cr) : null],
         ["P/E", overview.pe ? times(overview.pe) : null],
         [`ROE, ${latest?.year ?? "last year"}`, latest?.roe != null ? percent(latest.roe) : null],
-        company.kind === "lender"
+        overview.debt_to_equity == null && isFinancial(company.kind)
           ? ["Equity to assets", overview.equity_to_assets != null ? percent(overview.equity_to_assets) : null]
           : ["Debt to equity", overview.debt_to_equity != null ? `${overview.debt_to_equity.toFixed(2)}x` : null],
       ]

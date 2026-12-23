@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 // The mountains behind the headline. Every ridge is one company, and its skyline is
-// that company's share price over five years. The camera drifts slowly past them, and
+// that company's share price over two years. The camera drifts slowly past them, and
 // leans a little towards the mouse.
 //
 // It is drawn at a third of the screen's size and scaled up, which gives the dots and

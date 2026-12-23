@@ -13,16 +13,19 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
-from universe import LENDERS
+from universe import UNIVERSE
 
 # yfinance prints its own errors. We collect and report failures ourselves.
 logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 
 MIN_YEARS = 3  # a company needs at least this many complete years
 ATTEMPTS = 3  # tries per company before giving up
-WORKERS = 6  # companies downloaded at the same time
+# Yahoo slows down or blocks anyone who asks too fast, so companies go in batches.
+BATCH = 40  # companies per batch
+WORKERS = 5  # companies downloaded at the same time within a batch
+BATCH_PAUSE = 8  # seconds between batches
 RETRY_PAUSE = 30  # seconds to wait before going back to the failures
-PRICE_YEARS = 5  # how far back daily prices go
+PRICE_DAYS = 750  # a little over 2 years: the DCF's beta needs 105 weeks
 
 # Our name for each number -> (which statement, Yahoo's name for it).
 # If there are two Yahoo names, the second is used when the first is missing.
@@ -41,16 +44,28 @@ YEARLY_LINES = {
     "capex": ("cashflow", ["Capital Expenditure"]),
 }
 
-# Banks and NBFCs have no revenue or EBITDA in the usual sense, so they need other lines.
-LENDER_LINES = {
-    "interest_income": ("income", ["Interest Income"]),
-    "interest_expense": ("income", ["Interest Expense"]),
+# Banks, NBFCs and insurers have no EBITDA in the usual sense, so they need other lines.
+_FINANCIAL = {
     "net_income": ("income", ["Net Income"]),
     "total_assets": ("balance", ["Total Assets"]),
     "total_equity": ("balance", ["Stockholders Equity"]),
-    "total_debt": ("balance", ["Total Debt"]),
-    "loans": ("balance", ["Net Loan"]),
     "shares": ("balance", ["Ordinary Shares Number"]),
+}
+_INTEREST = {
+    "interest_income": ("income", ["Interest Income"]),
+    "interest_expense": ("income", ["Interest Expense"]),
+    "loans": ("balance", ["Net Loan"]),
+}
+_INCOME = {"revenue": ("income", ["Total Revenue", "Operating Revenue"])}
+_DEBT = {"total_debt": ("balance", ["Total Debt"])}
+_CLAIMS = {"claims": ("income", ["Net Policyholder Benefits And Claims"])}
+
+# For each kind of company: the lines it must have, and the ones that may be missing.
+LINES = {
+    "company": (YEARLY_LINES, {}),
+    "bank": ({**_FINANCIAL, **_INTEREST, **_DEBT}, {}),
+    "nbfc": ({**_FINANCIAL, **_INCOME, **_DEBT}, _INTEREST),
+    "insurer": ({**_FINANCIAL, **_INCOME}, {**_DEBT, **_CLAIMS}),
 }
 
 
@@ -92,7 +107,7 @@ def latest_share_count(stock):
     """The newest number in Yahoo's share-count history, or None.
 
     Used when Yahoo's summary page leaves the share count out, which happens on
-    some GitHub machines. Checked on all 106 companies: within 0.1% of the usual one.
+    some GitHub machines. Checked on 106 companies: within 0.1% of the usual one.
     """
     history = stock.get_shares_full(start=date.today() - timedelta(days=548))
     history = history.dropna() if history is not None else []
@@ -104,8 +119,9 @@ def average_rate(rates, start, end):
     return float(rates[(rates.index > start) & (rates.index <= end)].mean())
 
 
-def read_years(tables, rates, lines=YEARLY_LINES):
+def read_years(tables, rates, kind="company"):
     """The complete financial years, oldest first."""
+    needed, optional = LINES[kind]
     dates = sorted(tables["income"].columns)
     if not dates:
         raise IncompleteData("Yahoo has no annual accounts")
@@ -114,9 +130,9 @@ def read_years(tables, rates, lines=YEARLY_LINES):
     for date in dates:
         year = {
             name: read_line(tables[table], yahoo_names, date)
-            for name, (table, yahoo_names) in lines.items()
+            for name, (table, yahoo_names) in {**needed, **optional}.items()
         }
-        missing = [name for name, value in year.items() if value is None]
+        missing = [name for name in needed if year[name] is None]
         if missing and date == dates[-1]:
             raise IncompleteData(
                 f"latest year ({date:%b %Y}) is missing {', '.join(missing)}"
@@ -143,7 +159,7 @@ def read_years(tables, rates, lines=YEARLY_LINES):
         years.append(year)
 
     if len(years) < MIN_YEARS:
-        raise IncompleteData(f"only {len(years)} complete years, need {MIN_YEARS}")
+        raise IncompleteData(f"it has {len(years)} complete year{'s' * (len(years) != 1)} of accounts and needs {MIN_YEARS}")
     return years
 
 
@@ -163,9 +179,8 @@ def read_quarters(table):
     return quarters[:4]
 
 
-def latest_equity(stock):
-    """The newest shareholders' equity, from the quarterly balance sheets, or None."""
-    table = stock.quarterly_balance_sheet
+def latest_equity(table):
+    """The newest shareholders' equity in the quarterly balance sheets, or None."""
     for day in sorted(table.columns, reverse=True):
         value = read_line(table, ["Stockholders Equity"], day)
         if value is not None:
@@ -173,11 +188,26 @@ def latest_equity(stock):
     return None
 
 
-def fetch_company(ticker, rates):
-    """Everything we need for one company. Raises IncompleteData if it can't."""
+def download_company(ticker):
+    """Yahoo's own answers for one company, untouched."""
     stock = yf.Ticker(ticker)
-    info = stock.info
+    raw = {
+        "info": stock.info,
+        "income": stock.income_stmt,
+        "balance": stock.balance_sheet,
+        "cashflow": stock.cashflow,
+        "q_income": stock.quarterly_income_stmt,
+        "q_balance": stock.quarterly_balance_sheet,
+    }
+    if not raw["info"].get("sharesOutstanding"):
+        raw["info"] = {**raw["info"], "sharesOutstanding": latest_share_count(stock)}
+        print(f"{ticker}: share count taken from Yahoo's share history")
+    return raw
 
+
+def arrange_company(ticker, raw, rates):
+    """Picks out what we need from Yahoo's answers. Raises IncompleteData if it isn't there."""
+    info, kind = raw["info"], UNIVERSE[ticker]["kind"]
     needed = {
         "price": "currentPrice",
         "shares": "sharesOutstanding",
@@ -185,39 +215,38 @@ def fetch_company(ticker, rates):
         "low_52w": "fiftyTwoWeekLow",
         "price_time": "regularMarketTime",
     }
-    raw = {name: info.get(yahoo_name) for name, yahoo_name in needed.items()}
-    if not raw["shares"]:
-        raw["shares"] = latest_share_count(stock)
-        print(f"{ticker}: share count taken from Yahoo's share history")
-    missing = [name for name, value in raw.items() if not value]
+    basics = {name: info.get(yahoo_name) for name, yahoo_name in needed.items()}
+    missing = [name for name, value in basics.items() if not value]
     if missing:
         raise IncompleteData(f"no {', '.join(missing)}")
 
-    tables = {
-        "income": stock.income_stmt,
-        "balance": fill_cash_total(stock.balance_sheet),
-        "cashflow": stock.cashflow,
-    }
+    tables = {"income": raw["income"], "balance": fill_cash_total(raw["balance"]), "cashflow": raw["cashflow"]}
     today = rates.index[-1]
     return {
-        **raw,
+        **basics,
         "ticker": ticker,
         "industry": info.get("industry"),
         "about": info.get("longBusinessSummary"),
-        "as_of": datetime.fromtimestamp(
-            raw["price_time"], ZoneInfo("Asia/Kolkata")
-        ).date(),
+        "as_of": datetime.fromtimestamp(basics["price_time"], ZoneInfo("Asia/Kolkata")).date(),
         "dividend_per_share": info.get("dividendRate"),
         # Yahoo's own figures. Used only to double-check ours.
         "yahoo_eps": info.get("trailingEps"),
         "yahoo_pe": info.get("trailingPE"),
+        "yahoo_market_cap": info.get("marketCap"),
+        "yahoo_book_value": info.get("bookValue"),
         "currency_label": info.get("financialCurrency"),
         "last_12m_rate": average_rate(rates, today - pd.DateOffset(years=1), today),
-        "years": read_years(tables, rates, LENDER_LINES if ticker in LENDERS else YEARLY_LINES),
-        "quarters": read_quarters(stock.quarterly_income_stmt),
-        # Lenders raise money often, so year-end equity goes out of date quickly.
-        "latest_equity": latest_equity(stock) if ticker in LENDERS else None,
+        "years": read_years(tables, rates, kind),
+        "quarters": read_quarters(raw["q_income"]),
+        # Always read, to double-check the yearly accounts. Banks, NBFCs and insurers raise money
+        # often, so they also use it for book value.
+        "latest_equity": latest_equity(raw["q_balance"]),
     }
+
+
+def fetch_company(ticker, rates):
+    """Everything we need for one company. Raises IncompleteData if it can't."""
+    return arrange_company(ticker, download_company(ticker), rates)
 
 
 def fetch_rates():
@@ -227,6 +256,18 @@ def fetch_rates():
         raise RuntimeError("Could not download the dollar-rupee rate from Yahoo.")
     rates.index = rates.index.tz_localize(None)
     return rates
+
+
+def in_batches(job, tickers, workers=WORKERS):
+    """Runs a download for every ticker, a batch at a time, resting in between."""
+    tickers = list(tickers)
+    for start in range(0, len(tickers), BATCH):
+        if start:
+            time.sleep(BATCH_PAUSE)
+        with ThreadPoolExecutor(workers) as pool:
+            yield from pool.map(job, tickers[start:start + BATCH])
+        if len(tickers) > BATCH:
+            print(f"  {min(start + BATCH, len(tickers))} of {len(tickers)}", flush=True)
 
 
 def fetch_prices(tickers):
@@ -241,7 +282,7 @@ def fetch_prices(tickers):
         for number in range(1, ATTEMPTS + 1):
             try:
                 table = yf.Ticker(ticker).history(
-                    period=f"{PRICE_YEARS}y", auto_adjust=False
+                    start=date.today() - timedelta(days=PRICE_DAYS), auto_adjust=False
                 )
                 table = table.dropna(subset=["Open", "High", "Low", "Close"])
                 if len(table):
@@ -268,8 +309,40 @@ def fetch_prices(tickers):
                 time.sleep(2 * number)
         return ticker, {"days": [], "splits": []}
 
-    with ThreadPoolExecutor(WORKERS) as pool:
-        return dict(pool.map(attempt, tickers))
+    return dict(in_batches(attempt, tickers))
+
+
+def fetch_latest(tickers):
+    """The last few days of prices for every ticker, for the daily run.
+
+    One request per company instead of six. Returns the same shape as fetch_prices.
+    """
+    latest = {}
+    tickers = list(tickers)
+    for start in range(0, len(tickers), BATCH):
+        if start:
+            time.sleep(BATCH_PAUSE / 4)  # these are light, so a shorter rest is enough
+        batch = tickers[start:start + BATCH]
+        for number in range(1, ATTEMPTS + 1):
+            table = yf.download(batch, period="7d", auto_adjust=False, actions=True, group_by="ticker",
+                                threads=WORKERS, progress=False)
+            for ticker in batch:
+                days = table[ticker] if ticker in table.columns.get_level_values(0) else pd.DataFrame()
+                days = days.dropna(subset=["Open", "High", "Low", "Close"]) if len(days) else days
+                if len(days):
+                    latest[ticker] = {
+                        "days": [
+                            {"date": day.date(), "open": float(row["Open"]), "high": float(row["High"]),
+                             "low": float(row["Low"]), "close": float(row["Close"])}
+                            for day, row in days.iterrows()
+                        ],
+                        "splits": [(day.date(), float(ratio)) for day, ratio in days["Stock Splits"].items() if ratio > 0],
+                    }
+            batch = [ticker for ticker in batch if ticker not in latest]
+            if not batch:
+                break
+            time.sleep(4 * number)
+    return latest
 
 
 def fetch_all(tickers):
@@ -280,8 +353,10 @@ def fetch_all(tickers):
         for number in range(1, ATTEMPTS + 1):
             try:
                 return ticker, fetch_company(ticker, rates), None
+            except IncompleteData as error:
+                reason = str(error)
             except Exception as error:  # one bad company must not stop the rest
-                reason = str(error) or type(error).__name__
+                reason = f"download failed: {str(error) or type(error).__name__}"
                 # Yahoo sometimes returns blanks when busy, so wait and retry.
                 if number < ATTEMPTS:
                     time.sleep(2 * number)
@@ -290,13 +365,12 @@ def fetch_all(tickers):
     data, failures = {}, {}
 
     def download(some_tickers, workers):
-        with ThreadPoolExecutor(workers) as pool:
-            for ticker, company, reason in pool.map(attempt, some_tickers):
-                if company:
-                    data[ticker] = company
-                    failures.pop(ticker, None)
-                else:
-                    failures[ticker] = reason
+        for ticker, company, reason in in_batches(attempt, some_tickers, workers):
+            if company:
+                data[ticker] = company
+                failures.pop(ticker, None)
+            else:
+                failures[ticker] = reason
 
     download(tickers, WORKERS)
     if failures:  # Yahoo may just have been busy, so try once more, gently

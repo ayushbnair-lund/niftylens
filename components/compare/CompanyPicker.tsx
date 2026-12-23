@@ -6,17 +6,25 @@ import { useRouter } from "next/navigation";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { LINES, MOST } from "@/components/compare/lines";
-import { suggest, type Listed } from "@/lib/browser/find-company";
+import { readQuestion, suggest } from "@/lib/browser/find-company";
+import { POPULAR } from "@/lib/data/examples";
+import { notCovered } from "@/lib/format";
 import { compareLink } from "@/lib/links";
+import type { Listed } from "@/lib/types";
 
 // The companies being compared, each with its line, and a button to add another.
-export function CompanyPicker({ companies, picked }: { companies: Listed[]; picked: Listed[] }) {
+export function CompanyPicker({ companies, picked }: { companies: Listed[]; picked: { ticker: string; name: string }[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
-  const show = (list: Listed[]) => router.push(compareLink(list.map((company) => company.ticker)), { scroll: false });
+  const show = (list: { ticker: string }[]) => router.push(compareLink(list.map((company) => company.ticker)), { scroll: false });
   const others = companies.filter((company) => !picked.some((other) => other.ticker === company.ticker));
-  const matches = text.trim() ? suggest(text, others, 50) : others;
+  const found = text.trim() ? suggest(text, others, 50) : others.slice(0, 50);
+  const matches = found.filter((company) => !company.instead);
+  // Nothing to add: is it a company that isn't covered yet?
+  const unknown = matches.length === 0 ? found[0] : undefined;
+  const gap = matches.length > 0 ? undefined : unknown ? { name: unknown.name, instead: unknown.instead! } : readQuestion(text, companies).missing;
+  const instead = gap ? (gap.instead.length > 0 ? gap.instead : POPULAR).filter((other) => others.some((company) => company.ticker === other.ticker)) : [];
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -47,7 +55,8 @@ export function CompanyPicker({ companies, picked }: { companies: Listed[]; pick
               <Command shouldFilter={false} loop label="Add a company">
                 <Command.Input value={text} onValueChange={setText} placeholder="Type a company name" className="w-full border-b border-line bg-transparent px-4 py-3 placeholder:text-faint focus:outline-none" />
                 <Command.List className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
-                  {matches.map((company) => (
+                  {gap && <p role="status" className="px-3 py-2 text-sm text-muted">{notCovered(gap.name, [])}{instead.length > 0 && " Try one of these:"}</p>}
+                  {[...matches, ...instead].map((company) => (
                     <Command.Item
                       key={company.ticker}
                       value={company.ticker}
@@ -61,7 +70,7 @@ export function CompanyPicker({ companies, picked }: { companies: Listed[]; pick
                       {company.name}
                     </Command.Item>
                   ))}
-                  {matches.length === 0 && <p className="px-3 py-4 text-sm text-muted">No company matches.</p>}
+                  {matches.length === 0 && !gap && <p className="px-3 py-4 text-sm text-muted">No company matches.</p>}
                 </Command.List>
               </Command>
             </Popover.Content>

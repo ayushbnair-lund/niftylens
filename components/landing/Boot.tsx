@@ -1,7 +1,8 @@
-// The loading screen on your first visit. The counts are the real ones. The script and
-// styles that show and remove it are in app/layout.tsx and app/globals.css.
-export function Boot({ companies, documents }: { companies: number; documents: number }) {
-  const lines = [`Loading ${companies} companies`, `Indexing ${documents} filings`, "Agent ready"];
+// The loading screen on your first visit. The script and styles that show and remove it
+// are in app/layout.tsx and app/globals.css.
+const lines = ["Loading companies", "Indexing filings", "Agent ready"];
+
+export function Boot() {
   return (
     <div aria-hidden="true" className="boot fixed inset-0 z-50 content-end bg-background p-6 font-mono text-sm sm:p-10 sm:text-base">
       <ol className="space-y-2">

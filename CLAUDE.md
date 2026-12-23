@@ -1,6 +1,6 @@
 # NiftyLens: AI Equity Research Agent for Indian Stocks
 
-A deployed AI agent that researches NSE-listed companies. A user picks a stock and asks a question (for example "Is Titan expensive vs peers?" or "Why did Asian Paints' margins fall?"). The agent decides which tools to call, reads the results, calls more tools if needed, and writes a short research note in which every number is sourced and dated.
+A deployed AI agent that researches NSE-listed companies. A user searches for a company and asks a question (for example "Is Titan expensive vs peers?" or "Why did Asian Paints' margins fall?"). The agent decides which tools to call, reads the results, calls more tools if needed, and writes a short research note in which every number is sourced and dated.
 
 The owner (Ayush) is a finance student, not a developer. Explain what you're doing in plain English, keep the code simple and well commented, and tell him exactly what to check in the browser after each step.
 
@@ -10,6 +10,11 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 - The LLM only plans, picks tools, interprets results and writes.
 - Code checks this before a note counts as finished. If a number isn't in the tool results, the AI rewrites the note once, then the backup model tries, then the visitor sees an error.
 - If a tool doesn't return a number, the agent says the data isn't available. It never estimates.
+
+## Coverage is never stated
+- The site simply says "search for a company". Never show how many companies it covers, or the name of an index or list, on any page, in a note, or in the README. (The brand name NiftyLens is fine.)
+- A company outside the coverage gets a graceful answer everywhere, from `notCovered` in `lib/format.ts`: "X isn't in our coverage yet. Try A, B or C instead." Never an error or an empty result. The agent says the same if asked mid-conversation.
+- The list itself comes from NSE's official file in `pipeline/lists/`. A quality gate decides who is shown. See `pipeline/CLAUDE.md`.
 
 ## Where things live
 Each area has its own `CLAUDE.md` with its files, rules and reasons. It loads when you open a file there.
@@ -33,8 +38,8 @@ Each area has its own `CLAUDE.md` with its files, rules and reasons. It loads wh
 ## Architecture
 ```
 [Python data pipeline]  --writes-->  [Postgres (Neon)]  <--reads--  [Next.js API: agent + tools]  <--  [Next.js frontend]
- runs daily (GitHub Action)                                          Gemini via Vercel AI SDK          on Vercel
- or locally on demand                                                streams steps to the UI
+ prices daily, the rest weekly                                      Gemini via Vercel AI SDK          on Vercel
+ (GitHub Action), or on demand                                       streams steps to the UI
 ```
 Why it's split this way: Yahoo Finance often blocks requests from cloud servers, so data is fetched by the pipeline and stored, never fetched live while a user waits. That also keeps the agent fast and the data auditable.
 
@@ -53,4 +58,4 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 - A footer disclaimer on every page: "Educational project. Not investment advice."
 
 ## Still not included
-Insurers, live prices, news. What was built and when is in `docs/PROGRESS.md`.
+Live prices, news. What was built and when is in `docs/PROGRESS.md`.

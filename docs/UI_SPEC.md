@@ -7,7 +7,8 @@ Read this together with CLAUDE.md. CLAUDE.md covers the data, agent and rules. T
 2. No login wall. Anyone can use the agent instantly. Remove or hide "Sign in". History is stored per browser (localStorage plus an anonymous id). Rate limits still apply.
 3. The agent's thinking is the hero. Every surface should make it visible that a real agent is choosing tools, reading data and citing sources.
 4. Real data everywhere. Every number on the landing page (ticker tape, stats, demo) comes from the database or a saved real run. No fake numbers.
-5. Performance and accessibility. Landing page LCP under 2.5s, app interactions under 100ms. Respect `prefers-reduced-motion` with a static fallback for every animation. Full keyboard navigation.
+5. No stated scope. The product presents itself as "search for a company". Never show how many companies are covered, or the name of an index or list, on any page. (The brand name NiftyLens is fine.) A company outside the coverage always gets a clear, friendly answer: "[Company] isn't in our coverage yet. Try [2-3 similar covered companies] instead."
+6. Performance and accessibility. Landing page LCP under 2.5s, app interactions under 100ms. Respect `prefers-reduced-motion` with a static fallback for every animation. Full keyboard navigation.
 
 ## Visual language (shared)
 - Near-black background (#08090A), one burnt-orange accent (#FF6B2C range), and green/red only for gains, losses and pass/fail.
@@ -20,12 +21,12 @@ Read this together with CLAUDE.md. CLAUDE.md covers the data, agent and rules. T
 ## 1. Landing page `/`
 
 ### 1.1 Boot sequence (first visit only, skippable, max 1.8s)
-A terminal-style loader: "Loading 45 companies… Indexing 206 filings… Agent ready." The counts come from the DB. It dissolves into the hero. A sessionStorage flag skips it on repeat visits.
+A terminal-style loader: "Loading companies… Indexing filings… Agent ready." No counts. It dissolves into the hero. A sessionStorage flag skips it on repeat visits.
 
 ### 1.2 Hero (full viewport)
 - Left: a large headline ("Equity research, done by an agent. Every number sourced."), a sub-line, a primary CTA "Launch the agent →" linking to `/app`, and a secondary CTA "Watch it think ↓".
 - Right or background: a WebGL scene (react-three-fiber), such as a dithered 3D terrain or a particle field shaped like a price chart, that reacts slightly to the cursor. A live mini agent card floats over it, replaying a real saved run (tool calls ticking in).
-- Bottom edge: an infinite ticker-tape marquee of all 45 companies with price and day change from the DB.
+- Bottom edge: an infinite ticker-tape marquee of the largest companies with price and day change from the DB.
 
 ### 1.3 "Ask anything" strip
 A large fake-input bar with rotating example questions typed out character by character. Clicking it goes to `/app` with that question prefilled.
@@ -42,7 +43,7 @@ Each stage has one line of copy.
 A full-width replay of a real complete run (for example Titan vs peers): the step timeline on the left and the note writing itself on the right, with citations linking to sources. Add play/pause and 1x/2x controls, and a "Run this live →" button that opens it in the app.
 
 ### 1.6 Proof
-Animated count-up stat tiles: companies covered, filings indexed, eval score (for example 23/24), and last data refresh. Below them, a mini evals table preview linking to the full evals page.
+Animated count-up stat tiles: eval score (for example 23/24), tools the agent can pick from, and last data refresh. No company count. Below them, a mini evals table preview linking to the full evals page.
 
 ### 1.7 What you get
 Three to four feature cards with hover depth: sourced notes, peer valuation ranges, filing search with page citations, and a full methodology. Each card shows a small real UI snippet, not an icon.
@@ -64,9 +65,9 @@ A big "Launch the agent" button. The footer has Methodology, Evals, GitHub and t
 - Mobile: the sidebar becomes a bottom tab bar.
 
 ### 2.2 Dashboard `/app`
-- Big centred ask bar ("Ask about any Nifty 50 company…") with company autocomplete chips.
+- Big centred ask bar ("Search or ask about a company") with company autocomplete chips. If the company isn't covered yet, it says so and offers similar ones as chips that keep the question.
 - Suggested questions as cards, grouped (Valuation, Margins, Management commentary, Risks).
-- Market map: a treemap of all 45 companies grouped by sector, sized by market cap and coloured by day change. A toggle recolours by "valuation vs peers". Clicking a tile opens the company.
+- Market map: a treemap of the largest companies grouped by sector, sized by market cap and coloured by day change. A toggle recolours by "valuation vs peers". Clicking a tile opens the company.
 - Recent runs from this browser's history.
 
 ### 2.3 Research workspace `/app/research/[ticker]`, the core screen
@@ -78,13 +79,13 @@ Three panes on desktop:
   - Under the note: follow-up suggestions (three chips generated from context), copy, export PDF and share link.
   - Follow-up questions continue in the same thread, keeping context.
 - Right (tabbed): Charts (revenue, EBITDA margin, ROE, FCF over 4 years), Peers (sortable table with the company highlighted and peer medians), Valuation (football-field chart of the fair value range by method against the current price), and Sources (every source used, with filing excerpts and page numbers).
-- States: empty (prompt plus suggestions), streaming, error (retry, friendly copy), rate limit ("You've used 10 runs today. Come back tomorrow, or browse the companies and saved runs."), and "company not covered".
+- States: empty (prompt plus suggestions), streaming, error (retry, friendly copy), rate limit ("You've used 10 runs today. Come back tomorrow, or browse the companies and saved runs."), and "company not covered yet", with links to similar companies.
 
 ### 2.4 Company profile `/app/company/[ticker]`
-A hero with price chart (1M, 6M, 1Y, 5Y toggles), then tabs: Overview (business, sector, key stats, data notes), Financials (4-year table with expand for line items), Ratios (charts), Peers, Valuation (football field), and Filings (list of indexed annual reports and concalls). A sticky "Ask the agent about [Company]" button opens a research run.
+A hero with price chart (1M, 6M, 1Y, 2Y toggles), then tabs: Overview (business, sector, key stats, data notes), Financials (4-year table with expand for line items), Ratios (charts), Peers, Valuation (football field), and Filings (list of indexed annual reports and concalls). A sticky "Ask the agent about [Company]" button opens a research run.
 
 ### 2.5 Companies / screener `/app/companies`
-A dense, sortable, filterable table of all companies (sector, market cap, P/E, ROE, margins, growth, valuation vs peers), with column chooser, search, sector filter chips and CSV export. Clicking a row opens the profile.
+A dense, sortable, filterable table of all companies (sector, market cap, P/E, ROE, margins, growth, valuation vs peers), with column chooser, search, sector filter chips (without counts) and CSV export. The first rows show at once, the rest behind "Show more". Clicking a row opens the profile.
 
 ### 2.6 Compare `/app/compare?t=TITAN,TRENT`
 Pick 2 to 4 companies. Show side-by-side stat columns with the best value highlighted, overlaid ratio charts, and "Ask the agent to compare these".

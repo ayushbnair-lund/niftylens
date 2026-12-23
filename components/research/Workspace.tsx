@@ -8,6 +8,7 @@ import { SourcesPanel } from "@/components/research/SourcesPanel";
 import { TurnView } from "@/components/research/TurnView";
 import { followUps } from "@/lib/browser/followups";
 import { simplify } from "@/lib/format";
+import type { Kind } from "@/lib/kinds";
 import { saveThread, threadWith } from "@/lib/browser/history";
 import { noteSources } from "@/lib/browser/sources";
 import { replay } from "@/lib/browser/replay";
@@ -18,10 +19,27 @@ import { quietTabs } from "@/lib/browser/quiet-tabs";
 // the conversation in the middle, and charts, peers, valuation and sources on the
 // right. On smaller screens the conversation becomes the first tab.
 
-const IDEAS = {
-  company: ["Is it expensive vs peers?", "How have margins changed, and what did management say about it?", "What growth does today's price need?"],
-  lender: ["Is it expensive vs other lenders?", "How are its bad loans changing?", "Why did net interest margin change?"],
-};
+// The first questions offered. Some need earnings calls to search, which only some
+// companies have.
+const ideas = (kind: Kind, hasDocuments: boolean) =>
+  ({
+    company: [
+      "Is it expensive vs peers?",
+      hasDocuments ? "How have margins changed, and what did management say about it?" : "How have growth and margins changed?",
+      "What growth does today's price need?",
+    ],
+    bank: [
+      "Is it expensive vs other banks?",
+      hasDocuments ? "How are its bad loans changing?" : "How fast are its loans growing?",
+      hasDocuments ? "Why did net interest margin change?" : "How has net interest margin changed?",
+    ],
+    nbfc: [
+      "Is it expensive vs other lenders?",
+      hasDocuments ? "How are its bad loans changing?" : "How much debt does it carry?",
+      "How have its growth and returns changed?",
+    ],
+    insurer: ["Is it expensive vs other insurers?", "How have its income and claims changed?", "How profitable is it?"],
+  })[kind];
 
 // True when there is room for three panes. The same width as "xl:" in the styles.
 const WIDE = "(min-width: 80rem)";
@@ -51,7 +69,7 @@ export function Workspace({
   peers,
   valuation,
 }: {
-  company: { ticker: string; name: string; kind: "company" | "lender" };
+  company: { ticker: string; name: string; kind: Kind; hasDocuments: boolean };
   asked: string; // a question from the web address: ?q=...
   example?: SavedRun; // this company's saved example, if it has one
   run: string; // the code in a share link: ?run=...
@@ -62,7 +80,7 @@ export function Workspace({
   peers: ReactNode;
   valuation: ReactNode;
 }) {
-  const { ticker, name, kind } = company;
+  const { ticker, name, kind, hasDocuments } = company;
   // A question in the web address is asked straight away, unless the saved example
   // already answers it.
   const exampleFits = !live && example && asked && simplify(example.question) === simplify(asked);
@@ -187,10 +205,10 @@ export function Workspace({
               <div className="py-6 xl:py-[12vh] print:hidden">
                 <h2 className="font-display text-3xl font-bold tracking-tight">Ask about {name}</h2>
                 <p className="mt-3 max-w-[52ch] text-muted">
-                  The agent picks what to look up, reads the figures and company documents, and writes a short note with a source for each number.
+                  The agent picks what to look up, reads the figures{hasDocuments && " and company documents"}, and writes a short note with a source for each number.
                 </p>
                 <ul className="mt-6 space-y-2">
-                  {IDEAS[kind].map((idea) => (
+                  {ideas(kind, hasDocuments).map((idea) => (
                     <li key={idea}>
                       <button type="button" onClick={() => ask(idea)} className="w-full rounded-xl border border-line bg-raise px-4 py-3 text-left transition-colors hover:border-line-strong hover:bg-surface">
                         {idea}
@@ -228,7 +246,7 @@ export function Workspace({
                     <div className="mt-8 print:hidden">
                       <h3 className="text-sm text-muted">Ask next</h3>
                       <ul className="mt-2 flex flex-wrap gap-2">
-                        {followUps(done, kind).map((idea) => (
+                        {followUps(done, kind, hasDocuments).map((idea) => (
                           <li key={idea}>
                             <button type="button" disabled={busy} onClick={() => ask(idea)} className="rounded-2xl border border-line-strong px-3.5 py-1.5 text-left text-sm transition-colors hover:border-faint hover:bg-surface disabled:opacity-50">
                               {idea}

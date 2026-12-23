@@ -1,10 +1,12 @@
 import { tool } from "ai";
 import { z } from "zod";
 import { getDb } from "@/lib/data/db";
-import { type Columns, type Kind, SOURCE, cleanTicker, notFound, tickerInput } from "./shared";
+import type { Kind } from "@/lib/kinds";
+import { type Columns, SOURCE, cleanTicker, notFound, tickerInput } from "./shared";
 import { type Maybe, percent, times, times2, versus } from "./text";
 
-// One company against its hand-picked peers.
+// One company against its peers. The largest companies have hand-picked ones. For the rest,
+// the pipeline finds companies in the same industry and of a similar size.
 
 const MIN_PEERS = 3; // same rule as the pipeline: fewer is too few to compare
 
@@ -28,7 +30,7 @@ const PEER_METRICS: Record<Kind, Columns> = {
     roce: ["roce", percent],
     debt_to_equity: ["debt_to_equity", times2],
   },
-  lender: {
+  bank: {
     pe: ["pe", times],
     pb: ["pb", times],
     net_interest_margin: ["nim", percent],
@@ -38,6 +40,25 @@ const PEER_METRICS: Record<Kind, Columns> = {
     net_interest_income_growth: ["nii_growth", percent],
     loan_growth: ["loan_growth", percent],
   },
+  nbfc: {
+    pe: ["pe", times],
+    pb: ["pb", times],
+    total_income_growth: ["revenue_growth", percent],
+    net_interest_margin: ["nim", percent],
+    roa: ["roa", percent],
+    roe: ["roe", percent],
+    equity_to_assets: ["equity_to_assets", percent],
+    debt_to_equity: ["debt_to_equity", times2],
+  },
+  insurer: {
+    pe: ["pe", times],
+    pb: ["pb", times],
+    total_income_growth: ["revenue_growth", percent],
+    net_margin: ["net_margin", percent],
+    claims_to_income: ["claims_to_income", percent],
+    roe: ["roe", percent],
+    equity_to_assets: ["equity_to_assets", percent],
+  },
 };
 
 // Used by the compare_peers tool and by the table on the research page.
@@ -46,7 +67,7 @@ export async function comparePeers(input: string) {
   const rows = await getDb()`
     with members as (
       select ticker, unnest(array_prepend(ticker, peer_group)) as member
-      from companies where ticker = ${ticker} and cardinality(peer_group) > 0
+      from companies where ticker = ${ticker} and covered
     )
     select c.ticker, c.name, c.kind, s.as_of::text as day, s.pe, s.ev_ebitda, s.pb, r.*
     from members m
@@ -58,7 +79,7 @@ export async function comparePeers(input: string) {
       select * from ratios where ticker = m.member order by fiscal_year desc limit 1
     ) r on true`;
   const company = rows.find((row) => row.ticker === ticker);
-  if (!company) return notFound(ticker, "peer comparison");
+  if (!company || rows.length === 1) return notFound(ticker, "peer comparison");
   const peers = rows.filter((row) => row !== company);
 
   const kind = company.kind as Kind;

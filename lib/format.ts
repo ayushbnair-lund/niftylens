@@ -16,5 +16,12 @@ export function niceDate(day: string) {
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+// "HDFC Bank isn't in our coverage yet. Try ICICI Bank, SBI or Axis Bank instead."
+export function notCovered(name: string, instead: string[]) {
+  const last = instead.at(-1);
+  const list = instead.length > 1 ? `${instead.slice(0, -1).join(", ")} or ${last}` : last;
+  return `${name} isn't in our coverage yet.${list ? ` Try ${list} instead.` : ""}`;
+}
+
 // "Is Titan expensive?" and "is titan  expensive" count as the same question.
 export const simplify = (question: string) => question.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

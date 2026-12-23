@@ -11,11 +11,9 @@ import type { SavedRun } from "@/lib/types";
 // device for less motion, it is simply all there.
 
 export function HowItWorks({
-  counts,
   figures,
   run,
 }: {
-  counts: { companies: number; calls: number; reports: number };
   figures: { title: string; source: string; rows: [string, string][] };
   run: SavedRun;
 }) {
@@ -71,15 +69,15 @@ export function HowItWorks({
             <div data-line className="h-full origin-left bg-accent" />
           </div>
           <ol className="grid gap-x-8 gap-y-12 lg:grid-cols-4">
-            <Part title="Collect" words="Python fetches prices and accounts every weekday, and looks for new company documents every Sunday.">
+            <Part title="Collect" words="Python fetches prices every weekday, and accounts and new company documents every weekend.">
               {[
-                [String(counts.companies), "Nifty 50 companies"],
-                [String(counts.calls), "earnings calls"],
-                [String(counts.reports), "annual reports"],
-                ["5 years", "of daily share prices"],
+                ["4 years", "of accounts"],
+                ["4 quarters", "of the latest profits"],
+                ["2 years", "of daily share prices"],
+                ["Filings", "earnings calls and annual reports"],
               ].map(([count, name]) => (
                 <p key={name} data-piece className="flex items-baseline gap-3 border-b border-line py-2.5 text-sm last:border-0">
-                  <span className="w-16 shrink-0 font-mono text-foreground">{count}</span>
+                  <span className="w-[5.5rem] shrink-0 font-mono text-foreground">{count}</span>
                   <span className="text-muted">{name}</span>
                 </p>
               ))}

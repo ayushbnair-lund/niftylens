@@ -7,7 +7,7 @@ import { MarketMap } from "@/components/home/MarketMap";
 import { RecentRuns } from "@/components/home/RecentRuns";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { SuggestedQuestions } from "@/components/home/SuggestedQuestions";
-import { getCompanies, getCompanyList, getDataStatus, getHills } from "@/lib/data/companies";
+import { getCompanies, getCompanyList, getHills, getPriceDate } from "@/lib/data/companies";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -25,7 +25,9 @@ async function Hills() {
 
 async function Market() {
   await connection();
-  const [rows, { date }] = await Promise.all([getCompanies(), getDataStatus()]);
+  const [companies, date] = await Promise.all([getCompanies(), getPriceDate()]);
+  // Only the largest: with more, the tiles get too small to read or tap.
+  const rows = companies.sort((a, b) => (b.market_cap_cr ?? 0) - (a.market_cap_cr ?? 0)).slice(0, 45);
   return <MarketMap rows={rows} day={date.replace(/ \d{4}$/, "")} />;
 }
 

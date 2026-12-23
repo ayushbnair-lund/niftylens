@@ -285,7 +285,7 @@ def test_dollar_accounts_use_the_right_exchange_rates():
 def test_bonus_issue_uses_todays_share_count():
     # Shares doubled since year-end. Fair value must be per share today.
     result = c.compute_company(make_raw(shares=20 * c.CRORE, price=150, yahoo_eps=6))
-    assert result["shares_cr"] == 20
+    assert result["inputs"]["shares_cr"] == 20
     assert result["snapshot"]["market_cap_cr"] == approx(3000)
     assert result["snapshot"]["pe"] == approx(25)
 

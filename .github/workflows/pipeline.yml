@@ -1,15 +1,21 @@
-# Updates the data every weekday evening, on GitHub's computers.
+# Updates the data on GitHub's computers: new prices every weekday evening, and
+# everything (accounts, ratios, peer groups, data checks) every Saturday morning.
 # If a run fails, GitHub emails you and the site keeps the last good data.
 name: Data pipeline
 
 on:
-  # 13:17 UTC is 6:47 pm in India, after NSE closes. GitHub is often a few
-  # minutes late, and busiest on the hour, hence the odd time.
+  # 13:17 UTC is 6:47 pm in India, after NSE closes. 02:17 UTC on Saturday is 7:47 am.
+  # GitHub is often a few minutes late, and busiest on the hour, hence the odd times.
   schedule:
     - cron: "17 13 * * 1-5"
+    - cron: "17 2 * * 6"
   # Adds a "Run workflow" button on the repo's Actions tab.
   workflow_dispatch:
     inputs:
+      everything:
+        description: Update everything (untick for prices only)
+        type: boolean
+        default: true
       save:
         description: Save to the database (untick to only test the download)
         type: boolean
@@ -25,7 +31,12 @@ concurrency: pipeline
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
+    env:
+      PRICES_ONLY: ${{ github.event.schedule == '17 13 * * 1-5' || (github.event_name == 'workflow_dispatch' && !inputs.everything) }}
+      SAVE: ${{ github.event_name == 'schedule' || inputs.save }}
+      # Set in the repo under Settings > Secrets and variables > Actions.
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -36,12 +47,9 @@ jobs:
       - run: pip install -r pipeline/requirements.txt
       - name: Test the formulas
         run: python -m pytest pipeline
-      - name: Fetch and compute only
-        if: github.event_name == 'workflow_dispatch' && !inputs.save
-        run: python pipeline/run.py
-      - name: Fetch, compute and save
-        if: github.event_name == 'schedule' || inputs.save
-        run: python pipeline/run.py --save
-        env:
-          # Set in the repo under Settings > Secrets and variables > Actions.
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Update the data
+        run: |
+          options=()
+          if [ "$PRICES_ONLY" = "true" ]; then options+=(--prices); fi
+          if [ "$SAVE" = "true" ]; then options+=(--save); fi
+          python pipeline/run.py "${options[@]}"

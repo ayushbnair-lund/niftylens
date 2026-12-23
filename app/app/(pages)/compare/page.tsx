@@ -7,13 +7,15 @@ import { CompanyPicker } from "@/components/compare/CompanyPicker";
 import { CompareChart } from "@/components/compare/CompareChart";
 import { MOST } from "@/components/compare/lines";
 import { Skeleton } from "@/components/shared/Skeleton";
-import { getCompanies, getFullYears, type CompanyRow } from "@/lib/data/companies";
-import { crore, percent, rupees, signedPercent, times } from "@/lib/format";
+import { getCompanies, getCompanyList, getFullYears, type CompanyRow } from "@/lib/data/companies";
+import { POPULAR } from "@/lib/data/examples";
+import { crore, notCovered, percent, rupees, signedPercent, times } from "@/lib/format";
+import { HEADLINES, type Kind } from "@/lib/kinds";
 import { companyLink, compareLink, researchLink } from "@/lib/links";
 
 export const metadata: Metadata = {
   title: "Compare",
-  description: "Put two to four Nifty 50 companies side by side: valuation, returns, margins, growth and debt.",
+  description: "Put two to four companies side by side: valuation, returns, margins, growth and debt.",
 };
 
 // Which figures to compare, and which way round is better. "better" is left out where
@@ -36,9 +38,11 @@ const ROWS: Row[] = [
   { key: "debt_to_equity", label: "Debt to equity", show: (value) => `${value.toFixed(2)}x`, better: "low" },
 ];
 
-const CHARTS: Record<"company" | "lender" | "mixed", [key: string, title: string, times?: boolean][]> = {
+const CHARTS: Record<Kind | "mixed", [key: string, title: string, times?: boolean][]> = {
   company: [["revenue_growth", "Revenue growth"], ["ebitda_margin", "EBITDA margin"], ["net_margin", "Net margin"], ["roe", "ROE"], ["roce", "ROCE"], ["debt_to_equity", "Debt to equity", true]],
-  lender: [["nii_growth", "Net interest income growth"], ["nim", "Net interest margin, on all assets"], ["loan_growth", "Loan growth"], ["roe", "ROE"], ["roa", "ROA"], ["equity_to_assets", "Equity to assets"]],
+  bank: [["nii_growth", "Net interest income growth"], ["nim", "Net interest margin, on all assets"], ["loan_growth", "Loan growth"], ["roe", "ROE"], ["roa", "ROA"], ["equity_to_assets", "Equity to assets"]],
+  nbfc: [["revenue_growth", "Total income growth"], ["nim", "Net interest margin, on all assets"], ["loan_growth", "Loan growth"], ["roe", "ROE"], ["roa", "ROA"], ["debt_to_equity", "Debt to equity", true]],
+  insurer: [["revenue_growth", "Total income growth"], ["net_margin", "Net margin"], ["claims_to_income", "Claims and benefits, share of income"], ["roe", "ROE"], ["roa", "ROA"], ["equity_to_assets", "Equity to assets"]],
   mixed: [["pat_growth", "Net profit growth"], ["roe", "ROE"]],
 };
 
@@ -64,16 +68,22 @@ export default function ComparePage({ searchParams }: PageProps<"/app/compare">)
 }
 
 async function Comparison({ wanted }: { wanted: string[] }) {
-  const companies = await getCompanies();
+  const [companies, names] = await Promise.all([getCompanies(), getCompanyList()]);
   // Only companies on the site, each once, in the order asked for.
   const tickers = [...new Set(wanted.map((ticker) => `${ticker.trim().replace(/\.NS$/, "")}.NS`))];
   const picked = tickers.flatMap((ticker) => companies.find((company) => company.ticker === ticker) ?? []).slice(0, MOST);
-  const names = companies.map(({ ticker, name, sector }) => ({ ticker, name, sector }));
+  // Asked for in the address, but not covered yet.
+  const missing = names.filter((company) => company.instead && tickers.includes(company.ticker));
   const picker = <CompanyPicker companies={names} picked={picked.map(({ ticker, name, sector }) => ({ ticker, name, sector }))} />;
+
+  const gaps = missing.map(({ ticker, name, instead }) => (
+    <p key={ticker} role="status" className="mt-3 text-muted">{notCovered(name, (instead?.length ? instead : POPULAR).map((other) => other.name))}</p>
+  ));
 
   if (picked.length < 2) {
     return (
       <>
+        {gaps}
         <p className="mt-3 text-muted">{picked.length === 1 ? "Add at least one more company." : "Pick two to four companies to see them side by side."}</p>
         <div className="mt-6">{picker}</div>
         <h2 className="mt-12 text-sm text-muted">Or start with one of these</h2>
@@ -99,8 +109,8 @@ async function Comparison({ wanted }: { wanted: string[] }) {
   const kind = mixed ? "mixed" : picked[0].kind;
   const allYears = [...new Set(years.flatMap((list) => list.map((year) => year.year)))].sort();
   const label = (row: Row) =>
-    row.key === "margin" ? (mixed ? "Margin" : kind === "lender" ? "Net interest margin" : "EBITDA margin")
-    : row.key === "growth" ? (mixed ? "Growth" : kind === "lender" ? "Net interest income growth" : "Revenue growth")
+    row.key === "margin" ? (kind === "mixed" ? "Margin" : HEADLINES[kind].margin)
+    : row.key === "growth" ? (kind === "mixed" ? "Growth" : HEADLINES[kind].growth)
     : row.label;
   const best = ({ key, better, sameKind }: Row) => {
     const values = picked.flatMap((company) => company[key] ?? []);
@@ -113,6 +123,7 @@ async function Comparison({ wanted }: { wanted: string[] }) {
 
   return (
     <>
+      {gaps}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
         {picker}
         <Link
@@ -163,7 +174,7 @@ async function Comparison({ wanted }: { wanted: string[] }) {
       <p className="mt-3 max-w-[80ch] text-xs leading-5 text-muted">
         Marked: the highest growth, margins, returns and yield, and the lowest multiples and debt. A low multiple can also mean
         people expect trouble, so the best figure isn&apos;t the same as the best company.
-        {mixed && " Banks and ordinary companies earn money differently, so their margins and growth aren't marked."}
+        {mixed && " These companies earn money in different ways, so their margins and growth aren't marked."}
       </p>
 
       <h2 className="mt-14 text-lg font-semibold tracking-tight">Over the years</h2>

@@ -40,12 +40,12 @@ export const get_valuation_range = tool({
 
 export const get_dcf = tool({
   description:
-    "Discounted cash flow (DCF) for one company: value per share (low, mid, high), every assumption behind it, and the growth today's price would need. Use it for questions about DCF, intrinsic value, or what growth the price assumes. Not available for banks and NBFCs. Not a price target.",
+    "Discounted cash flow (DCF) for one company: value per share (low, mid, high), every assumption behind it, and the growth today's price would need. Use it for questions about DCF, intrinsic value, or what growth the price assumes. Not available for banks, NBFCs and insurers. Not a price target.",
   inputSchema: z.object({ ticker: tickerInput }),
   execute: async (input) => {
     const ticker = cleanTicker(input.ticker);
     const row = await getDcf(ticker);
-    if (!row) return { ...notFound(ticker, "DCF"), reason: "A DCF is not made for banks and NBFCs, because lending is their cash flow." };
+    if (!row) return { ...notFound(ticker, "DCF"), reason: "A DCF is not made for banks, NBFCs and insurers, because money is their raw material." };
     if (row.value_mid == null) {
       return { ticker, dcf: MISSING, reason: row.method_note, source: DCF_SOURCE, as_of: row.day };
     }
