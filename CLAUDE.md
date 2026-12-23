@@ -137,12 +137,12 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - Visitors in the EEA, UK and Switzerland see only the saved example notes, because Google's free-tier terms don't allow serving them. Vercel's country header tells us.
 
 ## Definition of done (v1)
-- [ ] Pipeline fills the DB for 30 or more companies, and the compute.py tests pass
-- [ ] Spot checks: 3 companies' revenue and net income match their annual reports or Screener within 2%
-- [ ] Agent answers a question using 2 or more tools, with citations
-- [ ] Deployed on Vercel with a public URL
-- [ ] Evals page shows the score on 15 or more questions
-- [ ] README with architecture diagram, screenshots, setup steps and limitations
+- [x] Pipeline fills the DB for 30 or more companies, and the compute.py tests pass
+- [x] Spot checks: 3 companies' revenue and net income match their annual reports or Screener within 2% (23 of 24 figures on 23 December 2026. Asian Paints' FY2023 net income is 2.1% lower, because Screener includes minority interest)
+- [x] Agent answers a question using 2 or more tools, with citations
+- [x] Deployed on Vercel with a public URL
+- [x] Evals page shows the score on 15 or more questions
+- [x] README with architecture diagram, screenshots, setup steps and limitations
 
 ## Not in v1
 PDF or concall reading, DCF, Excel export, user accounts, banks and NBFCs.
