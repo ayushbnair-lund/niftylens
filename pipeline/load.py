@@ -9,10 +9,11 @@ import os
 from pathlib import Path
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 ENV_FILE = Path(__file__).parent.parent / ".env.local"
 
-# The tables from CLAUDE.md. The website fills agent_runs, the pipeline the rest.
+# The tables from CLAUDE.md. The website fills agent_runs and the account tables.
 CREATE_TABLES = """
 create table if not exists companies (
     ticker text primary key,
@@ -88,6 +89,62 @@ create table if not exists price_history (
     close double precision,
     primary key (ticker, date)
 );
+
+-- Added in version 2: banks and NBFCs, and the DCF.
+alter table companies add column if not exists kind text not null default 'company';
+alter table financials
+    add column if not exists nii_cr double precision,
+    add column if not exists interest_income_cr double precision,
+    add column if not exists loans_cr double precision;
+alter table ratios
+    add column if not exists nim double precision,
+    add column if not exists roa double precision,
+    add column if not exists equity_to_assets double precision,
+    add column if not exists nii_growth double precision,
+    add column if not exists loan_growth double precision;
+alter table valuation add column if not exists peer_median_pb double precision;
+create table if not exists dcf (
+    ticker text references companies,
+    as_of date,
+    beta double precision,
+    cost_of_equity double precision,
+    discount_rate double precision,
+    base_profit_cr double precision,    -- operating profit after tax
+    return_on_capital double precision,
+    first_growth double precision,
+    terminal_growth double precision,
+    debt_cr double precision,
+    shares_cr double precision,
+    value_low double precision,
+    value_mid double precision,
+    value_high double precision,
+    growth_in_price double precision,   -- the growth that would justify today's price
+    years jsonb,                        -- the 10-year forecast
+    grid jsonb,                         -- values for other discount and growth rates
+    method_note text,
+    primary key (ticker, as_of)
+);
+
+-- What companies say: earnings calls and annual reports, in short pieces.
+create table if not exists documents (
+    id bigint generated always as identity primary key,
+    ticker text not null references companies,
+    kind text not null,                 -- 'concall' or 'annual_report'
+    title text not null,
+    doc_date date not null,
+    url text not null,
+    pages int not null,
+    fetched_at timestamptz not null default now(),
+    unique (ticker, url)
+);
+create table if not exists document_pieces (
+    id bigint generated always as identity primary key,
+    document_id bigint not null references documents on delete cascade,
+    page int not null,
+    text text not null
+);
+create index if not exists document_pieces_document on document_pieces (document_id);
+
 create table if not exists pipeline_runs (
     id bigint generated always as identity primary key,
     started_at timestamptz,
@@ -111,6 +168,47 @@ create table if not exists agent_runs (
     created_at timestamptz not null default now()
 );
 create index if not exists agent_runs_by_visitor on agent_runs (ip_hash, created_at);
+
+-- Accounts. The Better Auth library decides these columns. We store no real email,
+-- address or browser details, and passwords are scrambled (see lib/auth.ts).
+create table if not exists users (
+    "id" text primary key, "name" text not null, "email" text not null unique,
+    "emailVerified" boolean not null, "image" text,
+    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null default now(),
+    "username" text unique, "displayUsername" text
+);
+create table if not exists sessions (
+    "id" text primary key, "expiresAt" timestamptz not null, "token" text not null unique,
+    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null,
+    "ipAddress" text, "userAgent" text,
+    "userId" text not null references users on delete cascade
+);
+create index if not exists sessions_user on sessions ("userId");
+create table if not exists accounts (
+    "id" text primary key, "accountId" text not null, "providerId" text not null,
+    "userId" text not null references users on delete cascade,
+    "accessToken" text, "refreshToken" text, "idToken" text,
+    "accessTokenExpiresAt" timestamptz, "refreshTokenExpiresAt" timestamptz,
+    "scope" text, "password" text,
+    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null
+);
+create index if not exists accounts_user on accounts ("userId");
+create table if not exists verifications (
+    "id" text primary key, "identifier" text not null, "value" text not null,
+    "expiresAt" timestamptz not null,
+    "createdAt" timestamptz not null default now(), "updatedAt" timestamptz not null default now()
+);
+create table if not exists sign_in_attempts (
+    visitor text primary key,           -- scrambled, never the real address
+    tries int not null,
+    resets_at timestamptz not null
+);
+create table if not exists saved_notes (
+    user_id text references users on delete cascade,
+    run_id bigint references agent_runs on delete cascade,
+    created_at timestamptz not null default now(),
+    primary key (user_id, run_id)
+);
 """
 
 # Which columns identify a row. The same key means "update", not "add".
@@ -121,7 +219,18 @@ KEYS = {
     "ratios": ["ticker", "fiscal_year"],
     "valuation": ["ticker", "as_of"],
     "price_history": ["ticker", "date"],
+    "dcf": ["ticker", "as_of"],
 }
+
+
+JSON_COLUMNS = {"years", "grid"}  # the DCF forecast and grid
+
+
+# Sign-ins and attempt counts that have run out. Nothing needs them any more.
+CLEAN_UP = """
+delete from sign_in_attempts where resets_at < now();
+delete from sessions where "expiresAt" < now();
+"""
 
 
 def read_env_file(path, name):
@@ -146,7 +255,12 @@ def upsert(cursor, table, rows):
     if not rows:
         return
     # Table and column names come from our own code, never from outside.
-    columns = list(rows[0])
+    # Banks and companies fill different columns, so collect them all.
+    columns = list(dict.fromkeys(column for row in rows for column in row))
+    rows = [
+        {c: Jsonb(row[c]) if isinstance(row.get(c), list) and c in JSON_COLUMNS else row.get(c) for c in columns}
+        for row in rows
+    ]
     updates = [f"{c} = excluded.{c}" for c in columns if c not in KEYS[table]]
     cursor.executemany(
         f"insert into {table} ({', '.join(columns)}) "
@@ -163,6 +277,7 @@ def save(tables, run):
     with psycopg.connect(database_url(), prepare_threshold=None) as connection:
         with connection.cursor() as cursor:
             cursor.execute(CREATE_TABLES)
+            cursor.execute(CLEAN_UP)
             for table in KEYS:  # companies first: the others refer to it
                 upsert(cursor, table, tables[table])
             cursor.execute(

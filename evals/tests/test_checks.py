@@ -22,6 +22,17 @@ def test_directions_accepts_right_words():
     assert not e.check_directions("EBITDA fell as revenue increased from 10 to 20")
 
 
+def test_directions_does_not_read_a_year_as_a_figure():
+    assert not e.check_directions("Revenue: ₹27,610 crore for FY2026, up from ₹23,769 crore")
+
+
+def test_directions_understands_ratios_written_with_a_colon():
+    assert not e.check_directions("Net debt to equity: 0.35:1 (down from 0.6:1)")
+    assert e.check_directions("Net debt to equity: 0.35:1 (up from 0.6:1)")
+    assert not e.check_directions("Net debt to equity: 0.35:1 (improved from 0.6:1)")
+    assert e.check_directions("Margin improved from 12.8% to 10.1%.")
+
+
 def test_invented_numbers():
     assert "45.2" in e.check_numbers("Growth averaged 45.2%.", '"44.9%"')
     assert not e.check_numbers("Revenue ₹87,584 crore, over 3 years.", '"₹87,584 crore"')
@@ -72,3 +83,15 @@ def test_format_needs_each_heading_on_its_own_line():
 def test_causes_allows_competitors_as_a_word_for_peers():
     assert not e.check_causes("Its P/E is above the median, so it is expensive compared to competitors.")
     assert e.check_causes("Margins fell because competitors cut prices.")
+
+
+def test_causes_are_fine_with_a_company_document_behind_them():
+    cited = "Management said raw material costs fell (Source: Earnings call, November 2026, page 5)."
+    assert e.check_causes(cited) == ""
+    assert e.check_causes("Margins rose because raw material costs fell.") != ""
+
+
+def test_cited_pages_must_come_from_the_search():
+    known = "Source: Earnings call, November 2026, page 5"
+    assert e.check_documents("(Source: Earnings call, November 2026, page 5)", known) == ""
+    assert "page 51" in e.check_documents("(Source: Earnings call, November 2026, page 51)", known)

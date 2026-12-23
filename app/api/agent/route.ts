@@ -1,10 +1,13 @@
 import { isStepCount, streamText, type LanguageModel } from "ai";
-import { unmatchedNumbers } from "@/lib/check";
+import { getUser } from "@/lib/auth";
+import { unmatchedCitations, unmatchedNumbers } from "@/lib/check";
 import { getDb } from "@/lib/db";
 import { backupModel, model } from "@/lib/model";
+import { saveNote } from "@/lib/notes";
 import { systemPrompt } from "@/lib/prompt";
 import { RUNS_PER_DAY, cancelRun, findTodaysAnswer, finishRun, hashIp, isEvalRun, startRun } from "@/lib/runs";
 import { summarize } from "@/lib/summary";
+import { documentLinks } from "@/lib/documents";
 import { tools } from "@/lib/tools";
 import type { AgentEvent, Step } from "@/lib/types";
 
@@ -52,7 +55,7 @@ async function runModel(
     prepareStep: ({ stepNumber }) =>
       stepNumber === MAX_STEPS - 1 ? { toolChoice: "none" } : {},
     maxOutputTokens: 6000,
-    maxRetries: 1,
+    maxRetries: 2, // the free service is sometimes busy for a few seconds
     abortSignal,
     onError: () => {}, // errors are handled below
   });
@@ -75,11 +78,13 @@ async function runModel(
       step.ms = Date.now() - (startedAt.get(part.toolCallId) ?? Date.now());
       step.summary =
         part.type === "tool-result" ? summarize(part.toolName, part.output) : "Failed";
+      if (part.type === "tool-result") step.links = documentLinks(part.output);
       send({
         type: "result",
         id: step.id,
         summary: step.summary,
         ms: step.ms,
+        links: step.links,
         ...(showData && part.type === "tool-result" ? { output: part.output } : {}),
       });
     } else if (part.type === "text-delta") {
@@ -98,16 +103,17 @@ async function runModel(
   let tokensOut = usage.outputTokens ?? 0;
 
   // The safety check. It shows up in the timeline like any other step.
-  const source = `${prompt}\n${JSON.stringify(outputs)}`;
+  // Web addresses are left out: the digits in them aren't facts.
+  const source = `${prompt}\n${JSON.stringify(outputs, (key, value) => (key === "url" ? undefined : value))}`;
   const check = (attempt: number) => {
-    const wrong = unmatchedNumbers(answer, source);
+    const wrong = [...unmatchedNumbers(answer, source), ...unmatchedCitations(answer, source)];
     const step: Step = {
       id: `check-${attempt}`,
       tool: "check_numbers",
       input: "the note",
       summary: wrong.length
         ? `Not in the tool results: ${wrong.join(", ")}. Rewriting the note`
-        : "Every number matches the tool results",
+        : "Every number and document cited matches the tool results",
     };
     steps.push(step);
     send({ type: "check", step, rewrite: wrong.length > 0 });
@@ -121,9 +127,9 @@ async function runModel(
     const rewrite = streamText({
       model: chosen,
       system: systemPrompt,
-      prompt: `${source}\n\nThe tool results are above. This is your draft:\n\n${answer}\n\nThese numbers in the draft are not in the tool results: ${wrong.join(", ")}. Write the answer again. Where the tool results have the right figure, use that instead. Otherwise leave the number out, along with any claim that depends on it. Copy every other number exactly from the tool results. Reply with the answer only.`,
+      prompt: `${source}\n\nThe tool results are above. This is your draft:\n\n${answer}\n\nThese numbers or citations in the draft are not in the tool results: ${wrong.join("; ")}. Write the answer again. Where the tool results have the right figure, use that instead. Otherwise leave the number out, along with any claim that depends on it. Copy every other number exactly from the tool results. Reply with the answer only.`,
       maxOutputTokens: 6000,
-      maxRetries: 1,
+      maxRetries: 2, // the free service is sometimes busy for a few seconds
       abortSignal,
       onError: () => {},
     });
@@ -164,7 +170,7 @@ export async function POST(request: Request) {
   }
 
   const [company] = await getDb()`
-    select name, notes from companies
+    select name, kind, notes from companies
     where ticker = ${ticker} and cardinality(peer_group) > 0`;
   if (!company) return refuse("That company isn't covered.", 404);
 
@@ -184,9 +190,16 @@ export async function POST(request: Request) {
     }
   }
 
+  // Signed-in visitors get every finished note saved to their account.
+  const user = isEval ? null : await getUser().catch(() => null);
+  const save = (id: string) =>
+    user
+      ? saveNote(user.id, id).then(() => true).catch(() => false)
+      : Promise.resolve(false);
+
   // Giving the agent the basics now saves it a lookup.
   const prompt = [
-    `Company: ${company.name} (${ticker})`,
+    `Company: ${company.name} (${ticker})${company.kind === "lender" ? ", a bank or NBFC" : ""}`,
     `Data notes: ${company.notes.join(" ") || "none"}`,
     `Question: ${question}`,
   ].join("\n");
@@ -205,7 +218,7 @@ export async function POST(request: Request) {
       if (saved) {
         for (const step of saved.steps) send({ type: "step", step });
         send({ type: "text", text: saved.answer });
-        send({ type: "done", date: saved.date, reused: true });
+        send({ type: "done", date: saved.date, reused: true, saved: await save(saved.id) });
       } else {
         const started = Date.now();
         try {
@@ -216,7 +229,7 @@ export async function POST(request: Request) {
           });
           if (runId) await finishRun(runId, { ...run, ms: Date.now() - started });
           const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-          send({ type: "done", date: today, reused: false });
+          send({ type: "done", date: today, reused: false, saved: runId ? await save(runId) : false });
         } catch (error) {
           console.error("Agent failed:", error instanceof Error ? error.message : error);
           if (runId) await cancelRun(runId).catch(() => {});

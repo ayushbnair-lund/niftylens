@@ -14,23 +14,23 @@ export async function getCompanies() {
 
 export async function getCompany(ticker: string) {
   const [row] = await getDb()`
-    select ticker, name, sector, notes from companies
+    select ticker, name, sector, kind, notes from companies
     where ticker = ${ticker} and cardinality(peer_group) > 0`;
-  return row as (Company & { notes: string[] }) | undefined;
+  return row as (Company & { kind: "company" | "lender"; notes: string[] }) | undefined;
 }
 
 export type ChartYear = {
   year: string;
-  revenue: number | null; // ₹ crore
-  margin: number | null; // decimals: 0.101 is 10.1%
+  income: number | null; // ₹ crore: revenue, or net interest income for a lender
+  margin: number | null; // decimals: EBITDA margin, or net interest margin for a lender
   roe: number | null;
 };
 
 // The last 4 years for the charts, oldest first.
 export async function getChartYears(ticker: string) {
   const rows = await getDb()`
-    select 'FY' || fiscal_year as year, f.revenue_cr as revenue,
-           r.ebitda_margin as margin, r.roe
+    select 'FY' || fiscal_year as year, coalesce(f.nii_cr, f.revenue_cr) as income,
+           coalesce(r.nim, r.ebitda_margin) as margin, r.roe
     from financials f join ratios r using (ticker, fiscal_year)
     where ticker = ${ticker} order by fiscal_year desc limit 4`;
   return rows.reverse() as ChartYear[];

@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { FinancialCharts } from "@/components/FinancialCharts";
+import { DcfSection } from "@/components/DcfSection";
 import { PeerTable } from "@/components/PeerTable";
 import { ResearchAgent } from "@/components/ResearchAgent";
 import { getChartYears, getCompany } from "@/lib/companies";
+import { getDcf } from "@/lib/dcf";
+import { getDocuments } from "@/lib/documents";
 import { getExample } from "@/lib/runs";
 import { comparePeers } from "@/lib/tools";
 
@@ -36,10 +39,12 @@ async function Research({ ticker }: { ticker: string }) {
     );
   }
 
-  const [years, peers, example] = await Promise.all([
+  const [years, peers, example, dcf, documents] = await Promise.all([
     getChartYears(ticker),
     comparePeers(ticker),
     getExample(ticker),
+    getDcf(ticker),
+    getDocuments(ticker),
   ]);
 
   return (
@@ -51,8 +56,35 @@ async function Research({ ticker }: { ticker: string }) {
 
       <ResearchAgent ticker={ticker} example={example} />
 
-      <FinancialCharts years={years} />
+      <FinancialCharts years={years} lender={company.kind === "lender"} />
       {"error" in peers ? null : <PeerTable data={peers} />}
+
+      {dcf && <DcfSection dcf={dcf} />}
+
+      <p className="mt-8 print:hidden">
+        <a
+          href={`/api/export/${encodeURIComponent(ticker)}`}
+          className="inline-block border border-line px-4 py-2 text-sm hover:border-accent"
+        >
+          Download these figures as Excel
+        </a>
+      </p>
+
+      {documents.length > 0 && (
+        <section className="mt-12 break-inside-avoid">
+          <h2 className="font-mono text-sm text-accent">Company documents the agent can search</h2>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-muted">
+            {documents.map((document) => (
+              <li key={document.url}>
+                <a href={document.url} target="_blank" rel="noreferrer" className="underline hover:text-foreground">
+                  {document.title}
+                </a>{" "}
+                ({document.pages} pages, PDF)
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {company.notes.length > 0 && (
         <section className="mt-12">

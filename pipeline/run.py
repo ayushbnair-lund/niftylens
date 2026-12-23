@@ -11,12 +11,15 @@ import sys
 from datetime import datetime, timezone
 
 import compute
+import dcf
 import fetch
-from universe import ALL_TICKERS, COMPANIES, PEER_ONLY
+from universe import ALL_TICKERS, COMPANIES, LENDERS, PEER_ONLY
 
 # Fewer than this means something went badly wrong, so nothing is saved.
 MIN_COMPANIES = 30
-MIN_WITH_PEERS = 103  # out of 106. Missing peers would shift medians and fair values
+MIN_WITH_PEERS = len(ALL_TICKERS) - 3  # missing peers would shift medians and fair values
+
+INDEX = "^NSEI"  # the Nifty 50, to measure how risky each share is
 
 
 # --- Printing -----------------------------------------------------------------
@@ -43,7 +46,7 @@ def print_ratios(results):
     print("\nLATEST YEAR RATIOS (x = times)")
     rows = []
     for ticker in COMPANIES:
-        if ticker in results:
+        if ticker in results and ticker not in LENDERS:
             r = results[ticker]["ratios"][-1]
             rows.append([
                 ticker, r["fiscal_year"], percent(r["revenue_growth"]), percent(r["pat_growth"]),
@@ -54,6 +57,18 @@ def print_ratios(results):
     print_table(["Ticker", "FY", "Rev gr", "PAT gr", "EBITDA m", "Net m", "ROE", "ROCE",
                  "D/E x", "FCF m", "Asset t x"], rows)
 
+    print("\nBANKS AND NBFCS")
+    rows = []
+    for ticker in COMPANIES:
+        if ticker in results and ticker in LENDERS:
+            r = results[ticker]["ratios"][-1]
+            rows.append([
+                ticker, r["fiscal_year"], percent(r["nii_growth"]), percent(r["loan_growth"]),
+                percent(r["pat_growth"]), percent(r["nim"]), percent(r["roa"]), percent(r["roe"]),
+                percent(r["equity_to_assets"]),
+            ])
+    print_table(["Ticker", "FY", "NII gr", "Loan gr", "PAT gr", "NIM", "ROA", "ROE", "Equity/assets"], rows)
+
 
 def print_valuations(results, valuations):
     print("\nVALUATION (Rs per share; P/E on the last four quarters)")
@@ -62,11 +77,25 @@ def print_valuations(results, valuations):
         s = results[ticker]["snapshot"]
         rows.append([
             ticker, number(s["price"]), number(s["pe"]), number(v["peer_median_pe"]),
-            number(s["ev_ebitda"]), number(v["peer_median_ev_ebitda"]), number(s["pb"]),
+            number(s["ev_ebitda"]), number(v.get("peer_median_ev_ebitda")), number(s["pb"]),
             number(v["fair_value_low"], 0), number(v["fair_value_mid"], 0), number(v["fair_value_high"], 0),
         ])
     print_table(["Ticker", "Price", "P/E", "Peer P/E", "EV/EBITDA", "Peer EV/E", "P/B",
                  "Fair low", "Fair mid", "Fair high"], rows)
+
+
+def print_dcfs(dcfs, results):
+    print("\nDCF (Rs per share)")
+    rows = [
+        [ticker, number(results[ticker]["snapshot"]["price"]), number(d["beta"], 2), percent(d["discount_rate"]),
+         number(d["base_profit_cr"], 0), percent(d["return_on_capital"]), percent(d["first_growth"]), number(d["value_low"], 0),
+         number(d["value_mid"], 0), number(d["value_high"], 0), percent(d["growth_in_price"])]
+        for ticker, d in dcfs.items() if d["value_mid"]
+    ]
+    print_table(["Ticker", "Price", "Beta", "Disc.", "Profit", "Return", "Growth", "Low", "Mid", "High", "In price"], rows)
+    for ticker, d in dcfs.items():
+        if not d["value_mid"]:
+            print(f"{ticker}: {d['method_note']}")
 
 
 def print_company(ticker, results, valuations, prices):
@@ -100,7 +129,8 @@ def compute_all(data, failures):
     results = {}
     for ticker, raw in data.items():
         try:
-            results[ticker] = compute.compute_company(raw)
+            calculate = compute.compute_lender if ticker in LENDERS else compute.compute_company
+            results[ticker] = calculate(raw)
         except ValueError as error:
             failures[ticker] = str(error)
 
@@ -109,7 +139,8 @@ def compute_all(data, failures):
         if ticker in results:
             # Peers that failed are simply left out of the comparison.
             peers = [results[p]["snapshot"] for p in info["peers"] if p in results]
-            valuations[ticker] = compute.compute_valuation(
+            value = compute.compute_lender_valuation if ticker in LENDERS else compute.compute_valuation
+            valuations[ticker] = value(
                 results[ticker], peers, info["no_valuation"]
             )
     return results, valuations
@@ -133,6 +164,15 @@ def get_prices(results, tickers):
     return prices
 
 
+def compute_dcfs(results, prices, index_days):
+    """A DCF for each company users can research, except banks and NBFCs."""
+    return {
+        ticker: dcf.compute_dcf(results[ticker], days, index_days, COMPANIES[ticker]["no_dcf"])
+        for ticker, days in prices.items()
+        if ticker not in LENDERS
+    }
+
+
 def all_notes(ticker, results):
     """Every warning about a company: written by us, then found in its data."""
     info = COMPANIES.get(ticker, {})
@@ -140,7 +180,7 @@ def all_notes(ticker, results):
     return [note for note in ours if note] + results[ticker]["notes"]
 
 
-def make_tables(data, results, valuations, prices):
+def make_tables(data, results, valuations, prices, dcfs):
     """Arranges the results as rows for each database table."""
     fetched_at = datetime.now(timezone.utc)
     return {
@@ -149,6 +189,7 @@ def make_tables(data, results, valuations, prices):
                 "ticker": ticker,
                 "name": info["name"],
                 "sector": info["sector"],
+                "kind": info["kind"],
                 "industry": data[ticker]["industry"],
                 "peer_group": [p for p in info.get("peers", []) if p in results],
                 "notes": all_notes(ticker, results),
@@ -165,6 +206,7 @@ def make_tables(data, results, valuations, prices):
         ],
         "ratios": [year for r in results.values() for year in r["ratios"]],
         "valuation": list(valuations.values()),
+        "dcf": list(dcfs.values()),
         "price_history": [
             {"ticker": ticker, "date": day["date"], "close": day["close"]}
             for ticker, days in prices.items()
@@ -190,6 +232,8 @@ def main():
     results, valuations = compute_all(data, failures)
     # Price history is only for companies users can research, not extra peers.
     prices = get_prices(results, list(valuations))
+    index_days = fetch.fetch_prices([INDEX])[INDEX]["days"]
+    dcfs = compute_dcfs(results, prices, index_days)
     finished_at = datetime.now(timezone.utc)
 
     ok = [t for t in COMPANIES if t in results]
@@ -204,6 +248,7 @@ def main():
 
     print_ratios(results)
     print_valuations(results, valuations)
+    print_dcfs(dcfs, results)
 
     print("\nTHINGS TO KNOW")
     for ticker in ok:
@@ -219,7 +264,7 @@ def main():
 
     enough = len(ok) >= MIN_COMPANIES and len(results) >= MIN_WITH_PEERS
     if options.save:
-        tables = make_tables(data, results, valuations, prices)
+        tables = make_tables(data, results, valuations, prices, dcfs)
         if not enough:  # keep yesterday's good data, but record the failure
             tables = {name: [] for name in tables}
         load.save(tables, {

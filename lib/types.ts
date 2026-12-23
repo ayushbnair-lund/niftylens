@@ -7,17 +7,20 @@ export type Step = {
   input: string;
   summary?: string; // filled in when the tool answers
   ms?: number;
+  links?: DocumentLink[]; // the pages a document search found
 };
+
+export type DocumentLink = { title: string; url: string };
 
 // The messages the endpoint streams to the page, one JSON object per line.
 export type AgentEvent =
   | { type: "step"; step: Step }
-  | { type: "result"; id: string; summary: string; ms: number; output?: unknown }
+  | { type: "result"; id: string; summary: string; ms: number; links?: DocumentLink[]; output?: unknown }
   | { type: "text"; text: string }
   // The safety check on the note. If rewrite is true, clear the note: a new one follows.
   | { type: "check"; step: Step; rewrite: boolean }
   | { type: "restart" } // switching to the backup model: clear and start again
-  | { type: "done"; date: string; reused: boolean }
+  | { type: "done"; date: string; reused: boolean; saved: boolean }
   | { type: "error"; message: string };
 
 // A finished run, as saved in the agent_runs table.

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AccountLink } from "@/components/AccountLink";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <header className="border-b border-line print:hidden">
-          <nav className="mx-auto flex max-w-4xl items-center gap-6 px-6 py-4 text-sm">
+          <nav className="mx-auto flex max-w-4xl items-center gap-4 px-6 py-4 text-sm sm:gap-6">
             <Link href="/" className="font-mono font-semibold text-accent">
               NiftyLens
             </Link>
@@ -39,6 +41,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/evals" className="text-muted hover:text-foreground">
               Evals
             </Link>
+            <span className="ml-auto">
+              <Suspense>
+                <AccountLink />
+              </Suspense>
+            </span>
           </nav>
         </header>
 

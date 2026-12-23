@@ -1,7 +1,8 @@
 "use client"; // runs in the browser, because it updates live
 
-import { useEffect, useState } from "react";
-import Markdown from "react-markdown";
+import { useState } from "react";
+import { PrintButton } from "@/components/PrintButton";
+import { Note, Timeline } from "@/components/RunView";
 import type { AgentEvent, SavedRun, Step } from "@/lib/types";
 
 // The question box, the live timeline of agent steps, and the finished note.
@@ -14,12 +15,6 @@ type Run = {
   label?: string; // e.g. "Saved example"
   notice?: string;
 };
-
-// Sources appear after every claim, so they are shown small and grey.
-// Putting stars around them makes them italic, which Note styles below.
-function quietSources(answer: string) {
-  return answer.replace(/\((Source: [^()]*)\)/g, "*($1)*");
-}
 
 export function ResearchAgent({ ticker, example }: { ticker: string; example?: SavedRun }) {
   const [question, setQuestion] = useState("");
@@ -44,7 +39,9 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
           return {
             ...old,
             steps: old.steps.map((step) =>
-              step.id === event.id ? { ...step, summary: event.summary, ms: event.ms } : step,
+              step.id === event.id
+                ? { ...step, summary: event.summary, ms: event.ms, links: event.links }
+                : step,
             ),
           };
         case "text":
@@ -67,6 +64,7 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
             ...old,
             date: event.date,
             label: event.reused ? "Asked earlier today, so this is the saved answer" : undefined,
+            notice: event.saved ? "Saved to your notes." : old.notice,
           };
       }
     });
@@ -172,88 +170,11 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
 
           <Timeline steps={run.steps} working={working} writing={run.answer !== ""} />
 
-          {run.answer && <Note answer={run.answer} />}
+          {run.answer && <Note run={run} />}
 
-          {run.date && !working && (
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="mt-6 border border-line px-4 py-2 text-sm hover:border-accent print:hidden"
-            >
-              Download as PDF
-            </button>
-          )}
+          {run.date && !working && <PrintButton />}
         </section>
       )}
     </>
-  );
-}
-
-// What the agent looked up, in order. The point is that nothing is hidden.
-function Timeline({
-  steps,
-  working,
-  writing,
-}: {
-  steps: Step[];
-  working: boolean;
-  writing: boolean;
-}) {
-  const waiting = steps.some((step) => step.summary === undefined);
-  return (
-    <div className="mt-4 border border-line px-4 py-3 font-mono text-xs print:hidden">
-      <h2 className="text-muted">Agent steps</h2>
-      <ol className="mt-2 space-y-2">
-        {steps.map((step) => (
-          <li key={step.id} className="flex flex-wrap items-baseline gap-x-3">
-            <span className="text-accent">{step.tool}</span>
-            <span className="text-muted">({step.input})</span>
-            <span className="basis-full sm:flex-1 sm:basis-0">{step.summary ?? "Looking up..."}</span>
-            {step.ms !== undefined && (
-              <span className="text-muted">{(step.ms / 1000).toFixed(1)}s</span>
-            )}
-          </li>
-        ))}
-      </ol>
-      {working && !waiting && (
-        <p className="mt-2" aria-live="polite">
-          {steps.length === 0
-            ? "Deciding what to look up"
-            : writing
-              ? "Writing the note"
-              : "Reading the results"}
-          ... <Seconds />
-        </p>
-      )}
-    </div>
-  );
-}
-
-// Counts up while you wait.
-function Seconds() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds((old) => old + 1), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return <span className="text-muted">{seconds}s</span>;
-}
-
-function Note({ answer }: { answer: string }) {
-  return (
-    <article className="mt-6 leading-7">
-      <Markdown
-        components={{
-          h2: ({ children }) => (
-            <h2 className="mt-6 break-after-avoid font-semibold text-accent">{children}</h2>
-          ),
-          p: ({ children }) => <p className="mt-2">{children}</p>,
-          ul: ({ children }) => <ul className="mt-2 list-disc space-y-1 pl-5">{children}</ul>,
-          em: ({ children }) => <span className="text-xs text-muted">{children}</span>,
-        }}
-      >
-        {quietSources(answer)}
-      </Markdown>
-    </article>
   );
 }

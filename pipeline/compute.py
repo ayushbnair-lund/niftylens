@@ -387,3 +387,169 @@ def compute_valuation(company, peer_snapshots, no_valuation=None):
         "fair_value_high": high,
         "method_note": note,
     }
+
+
+# --- Banks and NBFCs ----------------------------------------------------------
+# Lending money is their business, so EBITDA, ROCE, debt to equity and free cash
+# flow mean little for them. These are the measures that do.
+
+
+def net_interest_income(interest_income, interest_expense):
+    """What a lender earns on loans, less what it pays for its money."""
+    return interest_income - interest_expense
+
+
+def net_interest_margin(nii, assets, assets_last_year):
+    """On all assets, because Yahoo doesn't say which ones earn interest. Banks
+    quote it on interest-earning assets only, so their own figure is higher."""
+    return divide(nii, average(assets, assets_last_year))
+
+
+def roa(net_income, assets, assets_last_year):
+    return divide(net_income, average(assets, assets_last_year))
+
+
+def equity_to_assets(equity, assets):
+    """How much of the balance sheet is the owners' own money. More is safer."""
+    return divide(equity, assets)
+
+
+def make_lender_financials(raw):
+    return [
+        {
+            "ticker": raw["ticker"],
+            "fiscal_year": year["period_end"].year,
+            "period_end": year["period_end"],
+            "nii_cr": net_interest_income(year["interest_income"], year["interest_expense"]) / CRORE,
+            "interest_income_cr": year["interest_income"] / CRORE,
+            "loans_cr": year["loans"] / CRORE,
+            "net_income_cr": year["net_income"] / CRORE,
+            "total_assets_cr": year["total_assets"] / CRORE,
+            "total_equity_cr": year["total_equity"] / CRORE,
+            "total_debt_cr": year["total_debt"] / CRORE,
+            "shares_cr": year["shares"] / CRORE,
+            "source": SOURCE,
+        }
+        for year in raw["years"]
+    ]
+
+
+def make_lender_ratios(financials):
+    rows = []
+    for i, now in enumerate(financials):
+        last = financials[i - 1] if i > 0 else {}
+        if last and not 350 <= (now["period_end"] - last["period_end"]).days <= 380:
+            last = {}
+        rows.append(
+            {
+                "ticker": now["ticker"],
+                "fiscal_year": now["fiscal_year"],
+                "nim": net_interest_margin(now["nii_cr"], now["total_assets_cr"], last.get("total_assets_cr")),
+                "roa": roa(now["net_income_cr"], now["total_assets_cr"], last.get("total_assets_cr")),
+                "roe": roe(now["net_income_cr"], now["total_equity_cr"], last.get("total_equity_cr")),
+                "equity_to_assets": equity_to_assets(now["total_equity_cr"], now["total_assets_cr"]),
+                "nii_growth": growth(now["nii_cr"], last.get("nii_cr")),
+                "loan_growth": growth(now["loans_cr"], last.get("loans_cr")),
+                "pat_growth": growth(now["net_income_cr"], last.get("net_income_cr")),
+            }
+        )
+    return rows
+
+
+def compute_lender(raw):
+    """The same job as compute_company, for a bank or NBFC."""
+    notes = []
+    if raw["currency_label"] != "INR":
+        raise ValueError(f"accounts may not be in rupees ({raw['currency_label']})")
+    price, shares = raw["price"], raw["shares"]
+    financials = make_lender_financials(raw)
+    latest = financials[-1]
+
+    for year in raw["years"][-2:]:
+        if without_one_offs(year["net_income"], year["normalized_income"]) != year["net_income"]:
+            notes.append(
+                f"FY{year['period_end'].year} profit includes a large one-off gain, which "
+                "distorts ROA, ROE and profit growth."
+            )
+
+    reported = last_four_quarters(raw["quarters"], "net_income")
+    profit = without_one_offs(reported, last_four_quarters(raw["quarters"], "normalized_income"))
+    if profit is not None:
+        eps = profit / shares
+        if profit != reported:
+            notes.append("One-off gains removed from profit for P/E.")
+    else:  # Yahoo has too few quarters for some banks, but still gives an EPS
+        eps = raw["yahoo_eps"]
+        notes.append("Yahoo's quarterly accounts are incomplete, so P/E uses Yahoo's own EPS.")
+
+    new_shares = shares / raw["years"][-1]["shares"] - 1
+    if new_shares > 0.10:
+        notes.append(
+            f"The share count is up {new_shares:.0%} since the last year-end. The new money "
+            "hasn't earned a full year of profit yet, so P/E looks high."
+        )
+
+    # Book value from the newest quarter if there is one, else the last year-end.
+    newest = raw.get("latest_equity")
+    if newest and newest["date"] >= latest["period_end"]:
+        equity_cr, equity_date = newest["value"] / CRORE, newest["date"]
+    else:
+        equity_cr, equity_date = latest["total_equity_cr"], latest["period_end"]
+
+    market_cap_cr = price * shares / CRORE
+    return {
+        "snapshot": {
+            "ticker": raw["ticker"],
+            "as_of": raw["as_of"],
+            "price": price,
+            "market_cap_cr": market_cap_cr,
+            "pe": multiple(price, eps),
+            "pb": multiple(market_cap_cr, equity_cr),
+            "ev_ebitda": None,
+            "dividend_yield": divide(raw["dividend_per_share"], price),
+            "high_52w": raw["high_52w"],
+            "low_52w": raw["low_52w"],
+        },
+        "financials": financials,
+        "ratios": make_lender_ratios(financials),
+        "notes": notes,
+        "eps": eps,
+        "book_value_per_share": equity_cr / (shares / CRORE),
+        "book_value_date": equity_date,
+    }
+
+
+def compute_lender_valuation(company, peer_snapshots, no_valuation=None):
+    """Fair value range from peers' P/E and P/B, the two multiples used for lenders."""
+    pe_range = peer_range([peer["pe"] for peer in peer_snapshots])
+    pb_range = peer_range([peer["pb"] for peer in peer_snapshots])
+    # A multiple times a per-share figure, so the P/E function works for P/B too.
+    from_pe = fair_values_from_pe(pe_range, company["eps"])
+    from_pb = fair_values_from_pe(pb_range, company["book_value_per_share"])
+    fair = None if no_valuation else combine(from_pe, from_pb)
+
+    pe_text = "peer P/E x EPS of the last four quarters"
+    pb_text = f"peer P/B x book value per share in {company['book_value_date']:%B %Y}"
+    if no_valuation:
+        note = no_valuation
+    elif from_pe and from_pb:
+        note = f"Average of two methods: {pe_text}; and {pb_text}."
+    elif fair:
+        note = f"One method only: {pe_text if from_pe else pb_text}."
+    else:
+        note = "No fair value: neither method gave a usable value."
+
+    low, mid, high = fair or (None, None, None)
+    p25, median, p75 = pe_range or (None, None, None)
+    return {
+        "ticker": company["snapshot"]["ticker"],
+        "as_of": company["snapshot"]["as_of"],
+        "peer_median_pe": median,
+        "peer_p25_pe": p25,
+        "peer_p75_pe": p75,
+        "peer_median_pb": pb_range[1] if pb_range else None,
+        "fair_value_low": low,
+        "fair_value_mid": mid,
+        "fair_value_high": high,
+        "method_note": note,
+    }

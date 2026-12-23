@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
+from universe import LENDERS
+
 # yfinance prints its own errors. We collect and report failures ourselves.
 logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 
@@ -37,6 +39,18 @@ YEARLY_LINES = {
     "shares": ("balance", ["Ordinary Shares Number"]),
     "cfo": ("cashflow", ["Operating Cash Flow"]),
     "capex": ("cashflow", ["Capital Expenditure"]),
+}
+
+# Banks and NBFCs have no revenue or EBITDA in the usual sense, so they need other lines.
+LENDER_LINES = {
+    "interest_income": ("income", ["Interest Income"]),
+    "interest_expense": ("income", ["Interest Expense"]),
+    "net_income": ("income", ["Net Income"]),
+    "total_assets": ("balance", ["Total Assets"]),
+    "total_equity": ("balance", ["Stockholders Equity"]),
+    "total_debt": ("balance", ["Total Debt"]),
+    "loans": ("balance", ["Net Loan"]),
+    "shares": ("balance", ["Ordinary Shares Number"]),
 }
 
 
@@ -90,7 +104,7 @@ def average_rate(rates, start, end):
     return float(rates[(rates.index > start) & (rates.index <= end)].mean())
 
 
-def read_years(tables, rates):
+def read_years(tables, rates, lines=YEARLY_LINES):
     """The complete financial years, oldest first."""
     dates = sorted(tables["income"].columns)
     if not dates:
@@ -100,7 +114,7 @@ def read_years(tables, rates):
     for date in dates:
         year = {
             name: read_line(tables[table], yahoo_names, date)
-            for name, (table, yahoo_names) in YEARLY_LINES.items()
+            for name, (table, yahoo_names) in lines.items()
         }
         missing = [name for name, value in year.items() if value is None]
         if missing and date == dates[-1]:
@@ -149,6 +163,16 @@ def read_quarters(table):
     return quarters[:4]
 
 
+def latest_equity(stock):
+    """The newest shareholders' equity, from the quarterly balance sheets, or None."""
+    table = stock.quarterly_balance_sheet
+    for day in sorted(table.columns, reverse=True):
+        value = read_line(table, ["Stockholders Equity"], day)
+        if value is not None:
+            return {"date": day.date(), "value": value}
+    return None
+
+
 def fetch_company(ticker, rates):
     """Everything we need for one company. Raises IncompleteData if it can't."""
     stock = yf.Ticker(ticker)
@@ -188,8 +212,10 @@ def fetch_company(ticker, rates):
         "yahoo_pe": info.get("trailingPE"),
         "currency_label": info.get("financialCurrency"),
         "last_12m_rate": average_rate(rates, today - pd.DateOffset(years=1), today),
-        "years": read_years(tables, rates),
+        "years": read_years(tables, rates, LENDER_LINES if ticker in LENDERS else YEARLY_LINES),
         "quarters": read_quarters(stock.quarterly_income_stmt),
+        # Lenders raise money often, so year-end equity goes out of date quickly.
+        "latest_equity": latest_equity(stock) if ticker in LENDERS else None,
     }
 
 

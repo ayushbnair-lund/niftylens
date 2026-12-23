@@ -6,21 +6,21 @@ import evalResults from "@/data/eval_results.json";
 import { getDataStatus } from "@/lib/companies";
 
 // "How it works" page ("/methodology"). The formulas here describe
-// pipeline/compute.py. If you change one, change the other.
+// pipeline/compute.py and pipeline/dcf.py. If you change one, change the other.
 
 export const metadata: Metadata = { title: "Methodology | NiftyLens" };
 
 const UPDATE_STEPS = [
-  ["Yahoo Finance", "Accounts and prices for 106 companies"],
-  ["Python pipeline", "Calculates every ratio and fair value"],
+  ["Yahoo Finance", "Accounts and prices for 123 companies"],
+  ["Python pipeline", "Calculates every ratio, fair value and DCF"],
   ["Database", "Stores each figure with its source and date"],
 ];
 
 const QUESTION_STEPS = [
   ["AI agent", "Decides what to look up"],
-  ["7 tools", "Read the database and return finished figures"],
+  ["9 tools", "Return finished figures, or pages from company documents"],
   ["AI agent", "Writes a note from those figures"],
-  ["Number check", "Compares every number with the tool results"],
+  ["Safety check", "Compares every number and cited page with the tool results"],
 ];
 
 const RATIOS = [
@@ -36,10 +36,32 @@ const RATIOS = [
   ["Asset turnover", "Revenue ÷ average assets of this year and last year"],
 ];
 
+const LENDER_RATIOS = [
+  ["Net interest income", "Interest earned − interest paid"],
+  ["Net interest margin", "Net interest income ÷ average total assets"],
+  ["ROA", "Net income ÷ average total assets"],
+  ["Equity to assets", "Equity ÷ total assets"],
+  ["Loan growth", "This year's loans ÷ last year's − 1"],
+];
+
+// The assumptions in pipeline/dcf.py.
+const DCF_INPUTS = [
+  ["Starting profit", "Operating profit of the last full year, after tax at 25.17% and without large one-off gains"],
+  ["Return on capital", "That profit ÷ (total assets − current liabilities)"],
+  ["Growth, years 1 to 5", "The company's own past revenue growth, kept between 3% and 15%"],
+  ["Growth, years 6 to 10", "Slides evenly down to 4.5%, and stays there for ever"],
+  ["Cash flow", "Profit less what must be reinvested to grow: growth ÷ return on new investment"],
+  ["Return on new investment", "The company's return on capital, or the discount rate if that is higher"],
+  ["Risk-free rate", "5.33%: India's 10-year bond yield of 7.2% (16 December 2026), less 1.87% for the risk of India not paying"],
+  ["Equity risk premium", "7.08% for India, from Aswath Damodaran (5 January 2026)"],
+  ["Beta", "2 years of weekly moves against the Nifty 50, pulled a third of the way to 1"],
+  ["Cost of debt", "Bond yield + 1 point, less tax at 25.17%. The 1 point is our assumption"],
+];
+
 const MULTIPLES = [
   ["P/E", "Price ÷ earnings per share of the last four quarters"],
   ["EV/EBITDA", "(Market cap + debt − cash) ÷ EBITDA of the last full year"],
-  ["P/B", "Market cap ÷ equity at the last year-end"],
+  ["P/B", "Market cap ÷ equity at the last year-end, or in the newest quarter for banks and NBFCs"],
 ];
 
 // Our figures against Screener's, over FY2023 to FY2026. Checked by hand.
@@ -52,11 +74,11 @@ const ACCURACY = [
 const LIMITATIONS = [
   "All data comes from Yahoo Finance, which can have gaps or mistakes. Known problems appear as notes on the company's page.",
   "Prices are updated once a day after the market closes on weekdays, not live.",
-  "The agent has no news, company reports or management commentary. It can show what changed, but not prove why.",
+  "The agent has no news. For reasons it relies on what the company itself said, which may be one-sided. A few companies block automatic downloads, so some of their documents are missing.",
   "Fair value only compares a company with its peers. If the whole group is expensive, the fair value will be high too.",
   "Peer groups are chosen by hand, and a different choice would give a different fair value.",
-  "Banks, lenders and insurers are left out, because these ratios don't suit their accounts.",
-  "The number check proves that a figure came from the data. It can't prove that the sentence around it is right.",
+  "A DCF is only as good as its assumptions. The same simple rules are used for every company.",
+  "The number check proves that a figure came from the data. It can't prove that the sentence around it is right, or that a document says exactly what the note claims.",
   "The AI runs on a free service with daily limits, so it is sometimes slow or unavailable.",
 ];
 
@@ -144,15 +166,17 @@ export default function MethodologyPage() {
       <Section title="Data">
         <p>
           Accounts and prices come from Yahoo Finance, through the yfinance library. The
-          list covers the Nifty 50 without its banks, lenders and insurers, plus 67 other
-          companies used only as peers.
+          list covers 46 of the Nifty 50, plus 77 other companies used only as peers. The two
+          insurers are left out because they are valued on a figure Yahoo doesn&apos;t have.
+          Jio Financial and HDFC Bank are left out because Yahoo&apos;s accounts for them are wrong
+          or don&apos;t match the Indian ones.
         </p>
         <Suspense>
           <DataStatus />
         </Suspense>
         <p>
           A company is dropped if its latest year is incomplete or it has fewer than 3
-          complete years. If more than 3 of the 106 companies are missing on a day, nothing
+          complete years. If more than 3 of the 123 companies are missing on a day, nothing
           is updated, because missing peers would distort the comparisons.
         </p>
       </Section>
@@ -163,6 +187,19 @@ export default function MethodologyPage() {
           Equity and net income both leave out minority interest, the part of subsidiaries
           that belongs to other owners. A ratio is shown as not available when it would be
           meaningless, such as growth from a loss.
+        </p>
+      </Section>
+
+      <Section title="Banks and NBFCs">
+        <p>
+          Lending is their business, so EBITDA, ROCE, debt to equity and free cash flow say
+          little about them. They get these measures instead, along with ROE:
+        </p>
+        <Definitions rows={LENDER_RATIOS} />
+        <p>
+          Banks quote net interest margin on interest-earning assets only, so their own figure
+          is higher than this one. Yahoo has no bad loans (NPAs) or capital ratios. The agent
+          looks for those in the bank&apos;s own documents.
         </p>
       </Section>
 
@@ -184,12 +221,46 @@ export default function MethodologyPage() {
             net debt and divide by the number of shares.
           </li>
           <li>Average the two methods. If only one gives a usable value, use that one.</li>
+          <li>For banks and NBFCs, the second method uses P/B and book value per share instead.</li>
         </ol>
         <p>
           The low, middle and high values use the peers&apos; 25th percentile, median and
-          75th percentile. At least 3 peers are needed. IndiGo and Tata Motors Passenger
-          Vehicles have no fair value, because no listed Indian company with usable data is a
-          fair comparison.
+          75th percentile. At least 3 peers are needed. IndiGo, Tata Motors Passenger
+          Vehicles and Bajaj Finserv have no fair value, because no listed Indian company with
+          usable data is a fair comparison.
+        </p>
+      </Section>
+
+      <Section title="Discounted cash flow (DCF)">
+        <p>
+          A DCF adds up the cash a company may make in future, worth less the further away it
+          is. It doesn&apos;t depend on what peers cost, but it depends heavily on these
+          assumptions:
+        </p>
+        <Definitions rows={DCF_INPUTS} />
+        <p>
+          The low and high values move the discount rate by 1 point and the growth after year 10
+          by half a point. The page also shows the growth that today&apos;s price would need,
+          which is often the more useful number.
+        </p>
+        <p>
+          Many values come out below the price. That can mean the price is high, or that the market
+          expects more than these simple rules allow, such as faster growth for longer. There is no
+          DCF for lenders, companies that own a lender, and a few others where it would mislead.
+          Each page gives the reason.
+        </p>
+      </Section>
+
+      <Section title="Company documents">
+        <p>
+          The agent can search each company&apos;s last four earnings calls and its latest annual
+          report, in the versions filed with the exchange or put on its website. It must name the
+          document and page, and code checks that the search really returned that page. The
+          timeline links to it, so you can read it yourself.
+        </p>
+        <p>
+          These documents are the company&apos;s own view. The agent has to write &quot;Management
+          said&quot;, and may not present it as a checked fact.
         </p>
       </Section>
 
@@ -219,6 +290,12 @@ export default function MethodologyPage() {
           </table>
         </div>
         <p>
+          Equity, assets, income and net income for the latest two years were also compared for
+          all 45 companies you can research. Equity matched within 1% for every one. Net income
+          differs more, for the reason below, and up to 50% for companies such as Grasim and
+          Bajaj Finserv that share their profit with other owners.
+        </p>
+        <p>
           Net income is lower because Screener&apos;s figure includes minority interest and
           ours doesn&apos;t. Earnings per share, which leaves it out on both sides, matched
           within 0.3% in every year. Yahoo has no total revenue for Asian Paints, so its
@@ -232,6 +309,16 @@ export default function MethodologyPage() {
           </Link>
           . The same questions were used to improve the agent, so expect it to do a little
           worse on new ones.
+        </p>
+      </Section>
+
+      <Section title="Accounts and privacy">
+        <p>
+          An account is optional and keeps your notes. It needs only a username and a password,
+          which is stored scrambled. There is no email address, so a forgotten password
+          can&apos;t be reset. Your IP address and browser are not stored with it. Deleting the
+          account removes it and its list of notes straight away. The questions themselves stay,
+          with no name attached.
         </p>
       </Section>
 

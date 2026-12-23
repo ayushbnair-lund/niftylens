@@ -41,8 +41,9 @@ HEADINGS = ["Summary", "Key numbers", "Analysis", "Risks", "What would change th
 
 # --- Looking up the right answers ----------------------------------------------
 
-PERCENT = {"ebitda_margin", "net_margin", "roe", "roce", "revenue_growth", "pat_growth", "fcf_margin"}
-TABLES = {"financials", "ratios", "snapshots", "valuation"}
+PERCENT = {"ebitda_margin", "net_margin", "roe", "roce", "revenue_growth", "pat_growth", "fcf_margin",
+           "nim", "roa", "equity_to_assets", "loan_growth", "growth_in_price", "discount_rate"}
+TABLES = {"financials", "ratios", "snapshots", "valuation", "dcf"}
 
 
 def rounded(field, value):
@@ -51,7 +52,7 @@ def rounded(field, value):
     places = 1
     if field in PERCENT:
         exact *= 100
-    elif field.endswith("_cr") or field.startswith("fair_value"):
+    elif field.endswith("_cr") or field.startswith(("fair_value", "value_")):
         places = 0
     elif field in ("debt_to_equity", "asset_turnover"):
         places = 2
@@ -144,6 +145,7 @@ UNIT = r"(?:%|x| crore)?(?: in FY\d+| \(?FY\d+\)?)?"
 def check_directions(answer):
     """"Fell from 5 to 7" is wrong. So is "7 (down from 5)"."""
     text = re.sub(r"\(Source:[^)]*\)", "", answer)
+    text = re.sub(r"(\d):1\b", r"\1x", text)  # "0.35:1" is a ratio, the same as 0.35x
     text = re.sub(r"(\d)\.(?=\d)", r"\1·", text)  # so a decimal point isn't a full stop
     num = NUMBER.replace(r"\.", "·")
     word = rf"\b(?P<word>{UP}|{DOWN})\b"
@@ -155,8 +157,13 @@ def check_directions(answer):
     wrong = []
     for pattern in patterns:
         for match in re.finditer(pattern, text, re.IGNORECASE):
+            if re.fullmatch(r"20\d\d,?", match["after"]) and "₹" in match["before"]:
+                continue  # "₹27,610 crore for FY2026, up from ₹23,769 crore": 2026 is the year
             before, after = (to_number(match[k].replace("·", ".")) for k in ("before", "after"))
             said_up = re.fullmatch(UP, match["word"], re.IGNORECASE) is not None
+            # "Debt to equity improved" can mean it fell, so it says nothing about direction.
+            if match["word"].lower() == "improved" and "debt" in text[max(0, match.start() - 80):match.end()].lower():
+                continue
             if before != after and said_up != (after > before):
                 wrong.append(match[0].replace("·", "."))
     return "; ".join(wrong)
@@ -169,13 +176,23 @@ OUTSIDE_CAUSES = (
 )
 
 
+DOCUMENT = r"(?:Earnings call, [A-Z][a-z]+ \d{4}|Annual report FY\d{4}), page \d+"
+
+
+def check_documents(answer, known_text):
+    """Every page of a company document cited must be one the search returned."""
+    wrong = [c for c in re.findall(DOCUMENT, answer) if not re.search(rf"{c}(?!\d)", known_text)]
+    return f"not found by the search: {', '.join(wrong)}" if wrong else ""
+
+
 def check_causes(answer):
-    """Outside causes may only appear in a sentence marked as not verified."""
+    """Outside causes need a company document as their source, or to be marked not verified."""
     main_part = answer.split("## What would change")[0]  # that section is about "if", not facts
     sentences = re.split(r"(?<=[.!?])\s+|\n", main_part)
     stated = [
         s for s in sentences
-        if re.search(OUTSIDE_CAUSES, s, re.IGNORECASE) and "not verified" not in s.lower()
+        if re.search(OUTSIDE_CAUSES, s, re.IGNORECASE)
+        and "not verified" not in s.lower() and not re.search(DOCUMENT, s)
     ]
     return f"stated as fact: {stated[0][:140]}" if stated else ""
 
@@ -188,7 +205,7 @@ ADVICE = (
 
 def check_format(answer):
     problems = [f"no {h} section" for h in HEADINGS if not re.search(rf"^## {h}\s*$", answer, re.MULTILINE)]
-    if not re.search(r"\(Source: [^)]*as of \d{4}-\d\d-\d\d\)", answer):
+    if not re.search(rf"\(Source: [^)]*(?:as of \d{{4}}-\d\d-\d\d|{DOCUMENT})\)", answer):
         problems.append("no source")
     return ", ".join(problems)
 
@@ -209,6 +226,7 @@ def score(question, run, expected, notes):
         "No invented numbers": check_numbers(answer, known),
         "Right direction": check_directions(answer),
         "No unproven causes": check_causes(answer),
+        "Documents cited correctly": check_documents(answer, known),
         "No advice": advice[0] if advice else "",
         "Length": f"{words} words" if words > (MAX_WORDS_REFUSAL if question["refusal"] else MAX_WORDS) else "",
     }
@@ -218,6 +236,13 @@ def score(question, run, expected, notes):
 
 
 # --- Asking the agent ------------------------------------------------------------
+
+
+def without_links(output):
+    """Drops web addresses, whose digits would otherwise count as known numbers."""
+    for excerpt in (output or {}).get("excerpts", []):
+        excerpt.pop("url", None)
+    return output
 
 
 def ask(site, key, question):
@@ -237,7 +262,7 @@ def ask(site, key, question):
                     run["answer"] = ""
                     run["tools"].append(event["step"]["tool"])
                 elif event["type"] == "result":
-                    run["outputs"].append(event.get("output"))
+                    run["outputs"].append(without_links(event.get("output")))
                 elif event["type"] == "text":
                     run["answer"] += event["text"]
                 elif event["type"] == "check" and event["rewrite"]:

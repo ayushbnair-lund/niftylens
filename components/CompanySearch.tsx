@@ -46,7 +46,7 @@ export function CompanySearch() {
         {status ||
           (matches.length
             ? `${matches.length} ${matches.length === 1 ? "company" : "companies"}`
-            : "No match. NiftyLens covers Nifty 50 companies, except banks, lenders and insurers.")}
+            : "No match. NiftyLens covers most Nifty 50 companies, but not insurers.")}
       </p>
       <ul className="mt-3 grid gap-px sm:grid-cols-2">
         {matches.map((company) => (

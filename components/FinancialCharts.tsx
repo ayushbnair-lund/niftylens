@@ -3,29 +3,30 @@
 import { Bar, BarChart, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ChartYear } from "@/lib/companies";
 
-// Three small charts: revenue, EBITDA margin and ROE over the last 4 years.
+// Three small charts over the last 4 years: revenue, EBITDA margin and ROE. For
+// banks and NBFCs: net interest income, net interest margin and ROE.
 // Each has its own scale, so they are separate charts and not one crowded one.
 
 const crore = (value: number) => `₹${Math.round(value).toLocaleString("en-IN")} crore`;
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 
-const CHARTS = [
+const charts = (lender: boolean) => [
   {
-    key: "revenue",
-    title: "Revenue (₹ crore)",
+    key: "income",
+    title: lender ? "Net interest income (₹ crore)" : "Revenue (₹ crore)",
     label: (value: number) => Math.round(value).toLocaleString("en-IN"),
     full: crore,
   },
-  { key: "margin", title: "EBITDA margin", label: percent, full: percent },
+  { key: "margin", title: lender ? "Net interest margin (on all assets)" : "EBITDA margin", label: percent, full: percent },
   { key: "roe", title: "Return on equity (ROE)", label: percent, full: percent },
 ] as const;
 
-export function FinancialCharts({ years }: { years: ChartYear[] }) {
+export function FinancialCharts({ years, lender }: { years: ChartYear[]; lender: boolean }) {
   return (
     <section className="mt-12 break-inside-avoid">
       <h2 className="font-mono text-sm text-accent">Last {years.length} years</h2>
       <div className="mt-3 grid gap-4 sm:grid-cols-3 print:grid-cols-3">
-        {CHARTS.map(({ key, title, label, full }) => {
+        {charts(lender).map(({ key, title, label, full }) => {
           const missing = years.filter((year) => year[key] == null).map((year) => year.year);
           return (
             <figure key={key} className="min-w-0 border border-line p-4">
