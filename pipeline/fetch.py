@@ -59,14 +59,14 @@ def fill_cash_total(balance):
 
     On some GitHub machines Yahoo leaves this total blank. For a few companies
     the parts don't add up to Yahoo's total, so we only do this if they do in
-    every other year of the same company.
+    every other year of the same company that has all three numbers.
     """
     total = "Cash Cash Equivalents And Short Term Investments"
     parts = ["Cash And Cash Equivalents", "Other Short Term Investments"]
     if not all(name in balance.index for name in [total, *parts]):
         return balance
     added = balance.loc[parts[0]] + balance.loc[parts[1]]  # blank if a part is blank
-    known = balance.loc[total].notna()
+    known = balance.loc[total].notna() & added.notna()
     gaps = (added[known] - balance.loc[total][known]).abs()
     if known.any() and (gaps <= balance.loc[total][known].abs() * 0.001).all():
         balance = balance.copy()
