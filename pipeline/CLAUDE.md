@@ -17,6 +17,8 @@ Fetches the data, works out every ratio and valuation, and fills the database. I
   tests/                Pytest checks for all of the above
 ```
 
+The repository is public, so GitHub pauses these schedules after 60 days without a push. To restart them: Actions tab, pick the workflow, "Enable workflow". The run logs are public too, so never print a secret.
+
 Schedules, in `.github/workflows/`:
 - `pipeline.yml`: new prices, multiples, fair values and DCFs at about 6:47 pm India time, Monday to Friday. Everything else on Saturday mornings. Can also be started by hand
 - `documents.yml`: looks for new company documents on Sunday mornings (tier 1 only)

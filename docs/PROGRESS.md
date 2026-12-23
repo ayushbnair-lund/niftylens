@@ -15,7 +15,7 @@ Company documents, DCF, Excel export, banks and NBFCs. (Accounts were added too,
 New interface following `UI_SPEC.md`: app frame, research workspace, dashboard, company profile, screener, compare, history, front page. Sign-in was removed. Files were grouped by area, each with its own guide.
 
 ## Wider coverage (December 2026)
-From the Nifty 50 to NSE's list of 500, in two tiers, with a quality gate, automatic peer groups, and separate ratios for banks, NBFCs and insurers. Prices update on weekdays and everything else at the weekend. The site no longer says how many companies it covers, and says so gracefully when one isn't.
+From the largest companies to a much wider list from NSE, in two tiers, with a quality gate, automatic peer groups, and separate ratios for banks, NBFCs and insurers. Prices update on weekdays and everything else at the weekend. The site no longer says how many companies it covers, and says so gracefully when one isn't.
 
 ## Gold (December 2026)
 The orange became yellow gold on black, everywhere. The front page opens with gold dust that forms a spinning ₹ coin, bursts as you scroll, and lands as mountains of real share prices.
