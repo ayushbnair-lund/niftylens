@@ -5,13 +5,14 @@ import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { AgentTimeline } from "@/components/AgentTimeline";
 import { Note } from "@/components/Note";
+import { CITATION } from "@/lib/sources";
 import type { EvalResult } from "@/lib/evals";
 
 // Every test question. Clicking a row opens everything the agent did to answer it.
 
 // The first sentence or two of an answer, without headings and sources.
 function opening(answer: string) {
-  const text = answer.replace(/^#+ .*$/gm, "").replace(/^\s*[*-] /gm, "").replace(/\s*\(Source: [^()]*\)/g, "").replace(/\s+/g, " ").trim();
+  const text = answer.replace(/^#+ .*$/gm, "").replace(/^\s*[*-] /gm, "").replace(new RegExp(`\\s*${CITATION}`, "g"), "").replace(/\s+/g, " ").trim();
   return text.length > 130 ? `${text.slice(0, 130).replace(/\s\S*$/, "")}…` : text;
 }
 
@@ -55,8 +56,8 @@ export function EvalTable({ results }: { results: EvalResult[] }) {
       </div>
 
       {/* A normal table on a computer. On a phone each row becomes a block. */}
-      <table className="mt-5 block w-full text-left text-sm md:table">
-        <thead className="hidden text-xs text-muted md:table-header-group">
+      <table className="mt-5 block w-full text-left text-sm lg:table">
+        <thead className="hidden text-xs text-muted lg:table-header-group">
           <tr className="border-b border-line-strong">
             <th scope="col" className="w-20 py-2 pr-4 font-normal">Result</th>
             <th scope="col" className="w-[26%] py-2 pr-6 font-normal">Question</th>
@@ -65,29 +66,33 @@ export function EvalTable({ results }: { results: EvalResult[] }) {
             <th scope="col" className="w-20 py-2 text-right font-normal">Lookups</th>
           </tr>
         </thead>
-        <tbody className="block md:table-row-group">
+        <tbody className="block lg:table-row-group">
           {shown.map((result) => (
-            <tr key={result.id} className="relative block border-b border-line py-4 align-top transition-colors hover:bg-raise md:table-row">
-              <td className="block md:table-cell md:py-3.5 md:pr-4"><PassFail passed={result.passed} /></td>
-              <th scope="row" className="mt-1.5 block font-normal md:table-cell md:py-3.5 md:pr-6">
+            <tr key={result.id} className="relative block border-b border-line py-4 align-top transition-colors hover:bg-raise lg:table-row">
+              <td className="block lg:table-cell lg:py-3.5 lg:pr-4"><PassFail passed={result.passed} /></td>
+              <th scope="row" className="mt-1.5 block font-normal lg:table-cell lg:py-3.5 lg:pr-6">
                 {/* The button covers the whole row. */}
                 <button type="button" onClick={() => setOpen(result)} className="text-pretty text-left text-[15px] leading-6 after:absolute after:inset-0">{result.question}</button>
               </th>
-              <td className="mt-2 block font-mono text-xs leading-5 text-muted md:table-cell md:py-3.5 md:pr-6">
+              <td className="mt-2 block font-mono text-xs leading-5 text-muted lg:table-cell lg:py-3.5 lg:pr-6">
                 {result.correct?.map((line) => <span key={line} className="block">{line}</span>) ?? "Not recorded in this run"}
               </td>
-              <td className="mt-2 block leading-6 text-muted md:table-cell md:py-3.5 md:pr-6">
+              <td className="mt-2 block leading-6 text-muted lg:table-cell lg:py-3.5 lg:pr-6">
                 {result.checks.filter((check) => !check.passed).map((check) => (
                   <span key={check.name} className="mb-1 block text-down-text">{check.name}: {check.detail}</span>
                 ))}
                 {opening(result.answer) || "No answer."}
               </td>
-              <td className="hidden text-right font-mono md:table-cell md:py-3.5">{result.tools.length}</td>
+              <td className="hidden text-right font-mono lg:table-cell lg:py-3.5">{result.tools.length}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      {shown.length === 0 && <p className="py-8 text-muted">No questions match these filters.</p>}
+      {shown.length === 0 && (
+        <p className="py-8 text-muted">
+          {mark === "fail" && !category ? "Nothing failed in this run." : "No questions match these filters."}
+        </p>
+      )}
 
       <Dialog.Root open={open !== null} onOpenChange={(on) => !on && setOpen(null)}>
         <Dialog.Portal>

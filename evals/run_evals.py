@@ -38,6 +38,9 @@ LIVE_SITE = "https://niftylens-lilac.vercel.app"
 SECONDS_BETWEEN_QUESTIONS = 8  # the free AI tier limits requests per minute
 MAX_WORDS = 350
 MAX_WORDS_REFUSAL = 80  # a refusal should be a sentence or two, not a padded note
+# What a "(Source: ...)" may hold, including brackets of its own, as in Infosys's
+# "Yahoo Finance via yfinance (converted from US dollars), as of 2026-12-23".
+IN_BRACKETS = r"(?:[^()]|\([^()]*\))*"
 HEADINGS = ["Summary", "Key numbers", "Analysis", "Risks", "What would change the view"]
 
 # --- Looking up the right answers ----------------------------------------------
@@ -179,7 +182,7 @@ UNIT = r"(?:%|x| crore)?(?: in FY\d+| \(?FY\d+\)?)?"
 
 def check_directions(answer):
     """"Fell from 5 to 7" is wrong. So is "7 (down from 5)"."""
-    text = re.sub(r"\(Source:[^)]*\)", "", answer)
+    text = re.sub(rf"\(Source:{IN_BRACKETS}\)", "", answer)
     text = re.sub(r"(\d):1\b", r"\1x", text)  # "0.35:1" is a ratio, the same as 0.35x
     text = re.sub(r"(\d)\.(?=\d)", r"\1·", text)  # so a decimal point isn't a full stop
     num = NUMBER.replace(r"\.", "·")
@@ -240,7 +243,7 @@ ADVICE = (
 
 def check_format(answer):
     problems = [f"no {h} section" for h in HEADINGS if not re.search(rf"^## {h}\s*$", answer, re.MULTILINE)]
-    if not re.search(rf"\(Source: [^)]*(?:as of \d{{4}}-\d\d-\d\d|{DOCUMENT})\)", answer):
+    if not re.search(rf"\(Source: {IN_BRACKETS}(?:as of \d{{4}}-\d\d-\d\d|{DOCUMENT})\)", answer):
         problems.append("no source")
     return ", ".join(problems)
 

@@ -13,6 +13,10 @@ export type Source = {
   lookups: { tool: string; summary: string }[]; // which tools returned these figures
 };
 
+// Finds one "(Source: ...)". The source may have brackets of its own, as Infosys's does:
+// "(Source: Yahoo Finance via yfinance (converted from US dollars), as of 2026-12-23)".
+export const CITATION = String.raw`\(Source: ((?:[^()]|\([^()]*\))*)\)`;
+
 type Excerpt = { citation: string; text: string; url: string };
 
 const excerptsIn = (steps: Step[]) =>
@@ -47,7 +51,7 @@ export function noteSources(answer: string, steps: Step[]) {
 
   // Each "(Source: ...)" becomes a link such as [2](#source-2), which the note draws
   // as a chip. One pair of brackets can hold several, split by semicolons.
-  const text = answer.replace(/\s*\(Source: ([^()]*)\)/g, (_, inside: string) =>
+  const text = answer.replace(new RegExp(`\\s*${CITATION}`, "g"), (_, inside: string) =>
     inside
       .split(";")
       .map((part) => part.replace(/^\s*Source:/, "").trim())

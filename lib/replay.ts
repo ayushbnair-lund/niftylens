@@ -1,3 +1,4 @@
+import { CITATION } from "@/lib/sources";
 import type { Step } from "@/lib/types";
 
 // Plays back a saved run, so visitors can watch how the agent worked without using
@@ -24,7 +25,7 @@ export function framesOf({ steps, answer }: Run): Frame[] {
 
   lookups.forEach((step, index) => add(lookups.slice(0, index), step, ""));
   // A source in brackets counts as one word, so half of one never shows.
-  const words = answer.match(/\(Source: [^()]*\)\s*|\S+\s*/g) ?? [];
+  const words = answer.match(new RegExp(`${CITATION}\\s*|\\S+\\s*`, "g")) ?? [];
   for (let i = WORDS; i < words.length; i += WORDS) {
     frames.push({ steps: lookups, answer: words.slice(0, i).join(""), wait: 45 });
   }

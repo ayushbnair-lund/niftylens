@@ -82,6 +82,13 @@ def test_format_needs_each_heading_on_its_own_line():
     assert e.check_format("No advice. " + good) == "no Summary section"
 
 
+def test_a_source_can_have_brackets_of_its_own():
+    note = "\n".join(f"## {h}\ntext" for h in e.HEADINGS)
+    infosys = "(Source: Yahoo Finance via yfinance (converted from US dollars), as of 2026-12-23)"
+    assert e.check_format(f"{note}\n{infosys}") == ""
+    assert e.check_format(f"{note}\n(Source: Yahoo Finance (converted from US dollars))") == "no source"
+
+
 def test_causes_allows_competitors_as_a_word_for_peers():
     assert not e.check_causes("Its P/E is above the median, so it is expensive compared to competitors.")
     assert e.check_causes("Margins fell because competitors cut prices.")

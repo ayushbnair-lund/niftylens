@@ -51,13 +51,14 @@ function times2(value: Maybe) {
   return value == null ? MISSING : `${digits(value, 2)}x`;
 }
 
-// A value and how it moved: "₹6,971 crore (down from ₹9,368 crore)". The AI once
-// wrote "rise" for a fall, so the direction is worked out here too.
-function moved(write: (value: Maybe) => string, value: Maybe, before: Maybe) {
+// A value and how it moved: "₹6,971 crore (down from ₹9,368 crore in FY2025)". The AI
+// once wrote "rise" for a fall, so the direction is worked out here too. It also put the
+// wrong year on the older figure, so that year is named.
+function moved(write: (value: Maybe) => string, value: Maybe, before: Maybe, yearBefore: string) {
   const now = write(value);
   if (value == null || before == null) return now;
-  if (now === write(before)) return `${now} (unchanged)`;
-  return `${now} (${value > before ? "up" : "down"} from ${write(before)})`;
+  if (now === write(before)) return `${now} (unchanged from ${yearBefore})`;
+  return `${now} (${value > before ? "up" : "down"} from ${write(before)} in ${yearBefore})`;
 }
 
 // How far a value is from a benchmark: "2.6% above".
@@ -176,7 +177,7 @@ function byYear(rows: Record<string, Maybe>[], columns: Columns, count: number) 
     ...Object.fromEntries(
       Object.entries(columns).map(([name, [column, write]]) => [
         name,
-        moved(write, row[column], rows[i + 1]?.[column]),
+        moved(write, row[column], rows[i + 1]?.[column], `FY${rows[i + 1]?.fiscal_year}`),
       ]),
     ),
   }));
