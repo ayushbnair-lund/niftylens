@@ -28,14 +28,14 @@ function simplify(question: string) {
 // An answer to the same question about the same company, from today (India time).
 export async function findTodaysAnswer(ticker: string, question: string) {
   const [run] = await getDb()`
-    select question, steps, answer,
+    select id::text as id, question, steps, answer,
            (created_at at time zone 'Asia/Kolkata')::date::text as date
     from agent_runs
     where ticker = ${ticker} and answer is not null
       and trim(regexp_replace(lower(question), '[^a-z0-9]+', ' ', 'g')) = ${simplify(question)}
       and (created_at at time zone 'Asia/Kolkata')::date = (now() at time zone 'Asia/Kolkata')::date
     order by created_at desc limit 1`;
-  return run as SavedRun | undefined;
+  return run as (SavedRun & { id: string }) | undefined;
 }
 
 // Reserves one of today's questions. Returns null if the visitor has none left.

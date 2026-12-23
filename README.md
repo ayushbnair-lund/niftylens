@@ -1,6 +1,6 @@
 # NiftyLens
 
-An AI agent that researches Indian stocks. You pick an NSE-listed company and ask a question. The agent decides what to look up, then writes a short research note in which every number is sourced and dated.
+An AI agent that researches Indian stocks. You pick an NSE-listed company and ask a question. The agent decides what to look up, then writes a short research note in which every number is sourced and dated. It can also search the company's earnings calls and annual report, and it links to the exact page.
 
 **Live site: [niftylens-lilac.vercel.app](https://niftylens-lilac.vercel.app)**
 
@@ -11,22 +11,34 @@ An AI agent that researches Indian stocks. You pick an NSE-listed company and as
 AI models are good at explaining numbers and bad at remembering or calculating them. So here the AI does neither:
 
 - **Python calculates every figure in advance.** The AI only picks what to look up, and explains it.
-- **Code checks every note.** If a number isn't in the data the agent looked up, the note is rewritten or not shown as finished.
+- **Code checks every note.** If a number or a cited page isn't in what the agent looked up, the note is rewritten or not shown as finished.
 - **You can see each step.** The page shows what the agent looked up, what came back and how long it took.
 - **It is tested in public.** The agent passed 23 of 24 test questions on 23 December 2026. The [Evals page](https://niftylens-lilac.vercel.app/evals) shows every answer, including the failure.
+
+## What it can do
+
+- **Research notes** on 45 of the Nifty 50, including banks and NBFCs, which get their own ratios.
+- **Company documents:** searches the last four earnings calls and the latest annual report.
+- **Two valuations:** a range based on peers, and a DCF with every assumption shown.
+- **Excel download** with live formulas, so you can change the assumptions yourself.
+- **Accounts** that keep your notes, with no email address needed.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     subgraph daily [Every weekday evening]
-        Y[Yahoo Finance] --> P[Python pipeline<br/>ratios and fair values]
+        Y[Yahoo Finance] --> P[Python pipeline<br/>ratios, fair values, DCF]
     end
+    subgraph weekly [Every week]
+        F[Earnings calls and<br/>annual reports] --> R[PDF reader]
+    end
+    R --> D
     P --> D[(Postgres database)]
     subgraph ask [When you ask a question]
         W[Website] -->|question| A[AI agent<br/>Gemini]
-        A <-->|up to 8 steps| T[7 tools]
-        A --> C[Number check]
+        A <-->|up to 8 steps| T[9 tools]
+        A --> C[Safety check]
         C -->|note| W
     end
     D --> T
@@ -39,7 +51,8 @@ Yahoo Finance often blocks or limits cloud servers, so data is downloaded once a
 | Website | Next.js, TypeScript, Tailwind CSS, Recharts, hosted on Vercel |
 | Agent | Vercel AI SDK with Google Gemini, plus a backup model |
 | Database | Neon Postgres |
-| Data pipeline | Python, pandas and yfinance, run by GitHub Actions |
+| Accounts | Better Auth, with a username and password only |
+| Data pipeline | Python, pandas, yfinance and pypdf, run by GitHub Actions |
 
 The [Methodology page](https://niftylens-lilac.vercel.app/methodology) explains every formula.
 
@@ -47,19 +60,20 @@ The [Methodology page](https://niftylens-lilac.vercel.app/methodology) explains 
 
 ## How it is tested
 
-- **Agent:** 24 questions on valuation, peers, trends, missing data, and things it should refuse. Code looks up the right answers in the database, then checks each reply for the right figures, invented numbers, mixed-up rises and falls, unproven causes and investment advice.
-- **Data:** revenue and net income for Titan, TCS and Asian Paints were compared with Screener over 4 years. 23 of 24 figures were within 2%. The other was 2.1% lower, because Screener's net profit includes minority interest and this project's doesn't.
+- **Agent:** 32 questions on valuation, peers, trends, banks, company documents, missing data, and things it should refuse. Code looks up the right answers in the database, then checks each reply for the right figures, invented numbers, mixed-up rises and falls, unproven causes and investment advice.
+- **Data:** revenue and net income for Titan, TCS and Asian Paints were compared with Screener over 4 years. 23 of 24 figures were within 2%. The other was 2.1% lower, because Screener's net profit includes minority interest and this project's doesn't. Equity was compared for all 45 companies and matched within 1%.
 - **Formulas:** each one has unit tests, which run before every data update.
 
 ![The Evals page, showing 23 of 24 passed](docs/images/evals.png)
 
 ## Limitations
 
-- All data comes from Yahoo Finance, which can have gaps or mistakes. Known problems are shown as notes on each company's page.
+- All figures come from Yahoo Finance, which can have gaps or mistakes. Known problems are shown as notes on each company's page.
 - Prices update once a day on weekdays, not live.
-- The agent has no news or company reports. It can show what changed, but not prove why.
+- The agent has no news. For reasons it relies on what the company itself said, which may be one-sided. A few companies block automatic downloads, so some documents are missing.
+- The DCF uses the same simple rules for every company, and small changes in its assumptions move the answer a lot.
 - Fair value only compares a company with hand-picked peers. If the whole group is expensive, the fair value will be high too.
-- It covers 38 Nifty 50 companies. Banks, lenders and insurers are left out, because these ratios don't suit their accounts.
+- It covers 45 Nifty 50 companies. Insurers are left out, because they are valued on figures Yahoo doesn't have. HDFC Bank and Jio Financial are left out because Yahoo's accounts for them are wrong or don't match the Indian ones.
 - The number check proves that a figure came from the data. It can't prove that the sentence around it is right.
 - The test questions were also used to improve the agent, so expect it to do a little worse on new ones.
 - The AI runs on a free service, so each visitor gets 3 new questions a day. Visitors in the EEA, UK and Switzerland can only read the saved examples, because of that service's terms.
@@ -90,7 +104,13 @@ DATABASE_URL=your-database-address
 python pipeline/run.py --save
 ```
 
-**4. Start the website**, then open http://localhost:3000.
+**4. Add the company documents** (optional). This takes about half an hour the first time, because it downloads slowly on purpose.
+
+```bash
+python pipeline/documents.py --save
+```
+
+**5. Start the website**, then open http://localhost:3000.
 
 ```bash
 npm run dev
@@ -102,10 +122,11 @@ npm run dev
 | --- | --- |
 | `python pipeline/run.py --show TITAN` | Prints one company in full, without saving |
 | `python -m pytest pipeline evals` | Tests the formulas and the scoring |
-| `npm test` | Tests the number check |
-| `python evals/run_evals.py --site http://localhost:3000` | Asks your own copy all 24 questions. Replaces the saved results |
+| `python pipeline/documents.py --only TITAN` | Reads one company's documents and prints a sample, without saving |
+| `npm test` | Tests the number and page check |
+| `python evals/run_evals.py --site http://localhost:3000` | Asks your own copy all 32 questions. Replaces the saved results |
 
-To update the data every day, add `DATABASE_URL` as a secret in your GitHub repo's Actions settings. The schedule is in `.github/workflows/pipeline.yml`.
+To update the data every day, add `DATABASE_URL` as a secret in your GitHub repo's Actions settings. The schedules are in `.github/workflows/`.
 
 ## Folders
 

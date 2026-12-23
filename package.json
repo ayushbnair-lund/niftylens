@@ -13,12 +13,14 @@
     "@ai-sdk/google": "^4.0.148",
     "@neondatabase/serverless": "^1.2.2",
     "ai": "^7.1.17",
+    "better-auth": "^1.7.31",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-is": "^19.3.1",
     "react-markdown": "^10.1.0",
     "recharts": "^3.11.3",
+    "write-excel-file": "^4.1.23",
     "zod": "^4.6.7"
   },
   "devDependencies": {

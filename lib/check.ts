@@ -22,3 +22,12 @@ export function unmatchedNumbers(note: string, source: string) {
   );
   return [...new Set(unmatched.map((n) => n.text))];
 }
+
+// Every document a note cites must be one the search returned, page included.
+// A citation reads "(Source: Earnings call, November 2026, page 5)".
+export function unmatchedCitations(note: string, source: string) {
+  const cited = [...note.matchAll(/(?:Earnings call, [A-Z][a-z]+ \d{4}|Annual report FY\d{4})(?:, pages? \d+)?/g)];
+  return [...new Set(cited.map((c) => c[0]))].filter(
+    (c) => !new RegExp(`${c}(?!\\d)`).test(source) || !/page \d/.test(c),
+  );
+}

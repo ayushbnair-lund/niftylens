@@ -5,18 +5,30 @@ import type { comparePeers } from "@/lib/tools";
 
 type PeerData = Exclude<Awaited<ReturnType<typeof comparePeers>>, { error: string }>;
 
-const COLUMNS = [
-  ["pe", "P/E"],
-  ["ev_ebitda", "EV/EBITDA"],
-  ["pb", "P/B"],
-  ["revenue_growth", "Revenue growth"],
-  ["ebitda_margin", "EBITDA margin"],
-  ["roe", "ROE"],
-  ["roce", "ROCE"],
-  ["debt_to_equity", "Debt/equity"],
-] as const;
+const COLUMNS = {
+  company: [
+    ["pe", "P/E"],
+    ["ev_ebitda", "EV/EBITDA"],
+    ["pb", "P/B"],
+    ["revenue_growth", "Revenue growth"],
+    ["ebitda_margin", "EBITDA margin"],
+    ["roe", "ROE"],
+    ["roce", "ROCE"],
+    ["debt_to_equity", "Debt/equity"],
+  ],
+  lender: [
+    ["pe", "P/E"],
+    ["pb", "P/B"],
+    ["net_interest_margin", "Net interest margin"],
+    ["roa", "ROA"],
+    ["roe", "ROE"],
+    ["equity_to_assets", "Equity/assets"],
+    ["loan_growth", "Loan growth"],
+  ],
+};
 
 export function PeerTable({ data }: { data: PeerData }) {
+  const columns = COLUMNS[data.kind];
   const rows = [
     { ...data.company, style: "text-foreground font-semibold" },
     ...data.peers.map((peer) => ({ ...peer, style: "" })),
@@ -33,7 +45,7 @@ export function PeerTable({ data }: { data: PeerData }) {
               <th scope="col" className="py-2 pr-4 text-left font-normal">
                 Company
               </th>
-              {COLUMNS.map(([key, label]) => (
+              {columns.map(([key, label]) => (
                 <th key={key} scope="col" className="py-2 pl-4 font-normal">
                   {label}
                 </th>
@@ -46,7 +58,7 @@ export function PeerTable({ data }: { data: PeerData }) {
                 <th scope="row" className="py-2 pr-4 text-left [font-weight:inherit]">
                   {row.name}
                 </th>
-                {COLUMNS.map(([key]) => (
+                {columns.map(([key]) => (
                   <td key={key} className="whitespace-nowrap py-2 pl-4">
                     {row[key] === "not available" ? "n/a" : row[key]}
                   </td>

@@ -2,8 +2,15 @@
 
 This is the file to edit if you disagree with a peer group.
 
-- COMPANIES: the Nifty 50 (NSE list, December 2026) without its 11 banks, NBFCs
-  and insurers. These are the companies users can research.
+- COMPANIES: the companies users can research. That is the Nifty 50 (NSE list,
+  December 2026) without its 2 insurers, which need "embedded value" that Yahoo
+  doesn't have, and without Jio Financial, whose interest income on Yahoo is
+  clearly wrong (Rs 78 crore against revenue of Rs 3,513 crore).
+- HDFC Bank is left out too, even as a peer. Yahoo's accounts for it don't match the
+  Indian ones: equity is 39% higher for FY2026, probably because Yahoo uses its US
+  filings, which value the HDFC Ltd merger differently. Every other company users can
+  research matched Screener on equity within 1% on 23 December 2026.
+- Banks and NBFCs are marked "lender". They get different ratios: see compute.py.
 - PEER_ONLY: companies outside that list, downloaded only so we can compare.
 
 Names and sectors follow NSE's own classification.
@@ -50,6 +57,31 @@ _COMPANIES = {
     "TMPV": ("Tata Motors Passenger Vehicles", "Automobile and Auto Components", "MARUTI HYUNDAI M&M"),
     "TRENT": ("Trent", "Consumer Services", "DMART VMART VMM TITAN"),
     "ULTRACEMCO": ("UltraTech Cement", "Construction Materials", "SHREECEM AMBUJACEM DALBHARAT JKCEMENT"),
+}
+
+# Banks and NBFCs. symbol: (name, sector, peers)
+_LENDERS = {
+    "AXISBANK": ("Axis Bank", "Financial Services", "ICICIBANK KOTAKBANK FEDERALBNK INDUSINDBK"),
+    "BAJAJFINSV": ("Bajaj Finserv", "Financial Services", "BAJFINANCE CHOLAFIN SHRIRAMFIN SUNDARMFIN"),
+    "BAJFINANCE": ("Bajaj Finance", "Financial Services", "CHOLAFIN SHRIRAMFIN MUTHOOTFIN SUNDARMFIN"),
+    "ICICIBANK": ("ICICI Bank", "Financial Services", "KOTAKBANK AXISBANK FEDERALBNK INDUSINDBK"),
+    "KOTAKBANK": ("Kotak Mahindra Bank", "Financial Services", "ICICIBANK AXISBANK FEDERALBNK INDUSINDBK"),
+    "SBIN": ("State Bank of India", "Financial Services", "PNB BANKBARODA CANBK UNIONBANK"),
+    "SHRIRAMFIN": ("Shriram Finance", "Financial Services", "CHOLAFIN M&MFIN SUNDARMFIN BAJFINANCE"),
+}
+
+# Lenders used only as peers. symbol: (name, sector)
+_LENDER_PEERS = {
+    "BANKBARODA": ("Bank of Baroda", "Financial Services"),
+    "CANBK": ("Canara Bank", "Financial Services"),
+    "CHOLAFIN": ("Cholamandalam Investment and Finance", "Financial Services"),
+    "FEDERALBNK": ("Federal Bank", "Financial Services"),
+    "INDUSINDBK": ("IndusInd Bank", "Financial Services"),
+    "M&MFIN": ("Mahindra Finance", "Financial Services"),
+    "MUTHOOTFIN": ("Muthoot Finance", "Financial Services"),
+    "PNB": ("Punjab National Bank", "Financial Services"),
+    "SUNDARMFIN": ("Sundaram Finance", "Financial Services"),
+    "UNIONBANK": ("Union Bank of India", "Financial Services"),
 }
 
 # symbol: (name, sector)
@@ -130,7 +162,26 @@ _NO_VALUATION = {
     "and airports or hotels are not a fair yardstick for an airline.",
     "TMPV": "No fair value: most of the business is Jaguar Land Rover, and no "
     "listed Indian carmaker is a fair yardstick for it.",
+    "BAJAJFINSV": "No fair value: it is a holding company for lending and insurance, "
+    "and no listed Indian company has the same mix.",
 }
+
+# Companies where a DCF would mislead, because of what sits inside their cash flow.
+_LENDING_ARM = "No DCF: it owns a lender, so its debt funds loans to customers, not its own business."
+_NO_DCF = {
+    "BAJAJ-AUTO": _LENDING_ARM,
+    "GRASIM": _LENDING_ARM,
+    "LT": _LENDING_ARM,
+    "M&M": _LENDING_ARM,
+    "BSE": "No DCF: its balance sheet includes money it holds for brokers, which distorts its "
+    "return on capital.",
+    "TMPV": "No DCF: past years include the commercial vehicle business it split from.",
+}
+
+_WITH_INSURER = (
+    "Group accounts include an insurance business, so net interest margin and ROA look "
+    "lower than the bank reports for itself."
+)
 
 # Things a reader should know before trusting the numbers.
 _CAUTIONS = {
@@ -142,6 +193,11 @@ _CAUTIONS = {
     "RELIANCE": "Oil, telecom and retail in one company, so its peers have very different multiples.",
     "TMPV": "Split from the commercial vehicle business in October 2025, so past years are not "
     "comparable, and the 40% one-day price drop on 14 October 2025 is the split, not a crash.",
+    "ICICIBANK": _WITH_INSURER,
+    "KOTAKBANK": _WITH_INSURER,
+    "SBIN": _WITH_INSURER,
+    "BAJAJFINSV": "A holding company: its lending figures are mostly those of Bajaj Finance, and it "
+    "also owns insurers.",
 }
 
 
@@ -154,16 +210,24 @@ COMPANIES = {
     _ns(symbol): {
         "name": name,
         "sector": sector,
+        "kind": "lender" if symbol in _LENDERS else "company",
         "peers": [_ns(peer) for peer in peers.split()],
         "no_valuation": _NO_VALUATION.get(symbol),
+        "no_dcf": _NO_DCF.get(symbol),
         "caution": _CAUTIONS.get(symbol),
     }
-    for symbol, (name, sector, peers) in _COMPANIES.items()
+    for symbol, (name, sector, peers) in {**_COMPANIES, **_LENDERS}.items()
 }
 
 PEER_ONLY = {
-    _ns(symbol): {"name": name, "sector": sector}
-    for symbol, (name, sector) in _PEER_ONLY.items()
+    _ns(symbol): {
+        "name": name,
+        "sector": sector,
+        "kind": "lender" if symbol in _LENDER_PEERS else "company",
+    }
+    for symbol, (name, sector) in {**_PEER_ONLY, **_LENDER_PEERS}.items()
 }
+
+LENDERS = {t for t, info in {**COMPANIES, **PEER_ONLY}.items() if info["kind"] == "lender"}
 
 ALL_TICKERS = [*COMPANIES, *PEER_ONLY]
