@@ -49,12 +49,18 @@ export function ResearchAgent({ ticker, example }: { ticker: string; example?: S
           };
         case "text":
           return { ...old, answer: old.answer + event.text };
+        case "check":
+          return {
+            ...old,
+            answer: event.rewrite ? "" : old.answer,
+            steps: [...old.steps, event.step],
+          };
         case "restart":
           return {
             ...old,
             steps: [],
             answer: "",
-            notice: "The main AI model was busy, so a backup model is answering.",
+            notice: "The main AI model couldn't finish, so a backup model is answering.",
           };
         case "done":
           return {

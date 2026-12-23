@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { getDb } from "@/lib/db";
 import type { SavedRun, Step } from "@/lib/types";
 
@@ -9,6 +9,15 @@ export const RUNS_PER_DAY = 3; // new questions per visitor per day
 // Scrambles the IP address, so we can count visits without storing who visited.
 export function hashIp(ip: string) {
   return createHmac("sha256", process.env.DATABASE_URL ?? "").update(ip).digest("hex");
+}
+
+// The evals ask many questions, so they skip the daily limit. They prove who they
+// are with a code made from the database password, which only we have.
+export function isEvalRun(request: Request) {
+  const given = Buffer.from(request.headers.get("x-eval-key") ?? "");
+  const password = decodeURIComponent(new URL(process.env.DATABASE_URL ?? "").password);
+  const expected = Buffer.from(createHmac("sha256", password).update("evals").digest("hex"));
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
 // "Is Titan expensive?" and "is titan  expensive" count as the same question.

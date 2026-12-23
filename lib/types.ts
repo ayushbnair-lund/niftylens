@@ -12,8 +12,10 @@ export type Step = {
 // The messages the endpoint streams to the page, one JSON object per line.
 export type AgentEvent =
   | { type: "step"; step: Step }
-  | { type: "result"; id: string; summary: string; ms: number }
+  | { type: "result"; id: string; summary: string; ms: number; output?: unknown }
   | { type: "text"; text: string }
+  // The safety check on the note. If rewrite is true, clear the note: a new one follows.
+  | { type: "check"; step: Step; rewrite: boolean }
   | { type: "restart" } // switching to the backup model: clear and start again
   | { type: "done"; date: string; reused: boolean }
   | { type: "error"; message: string };

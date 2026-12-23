@@ -9,6 +9,7 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 - All financial numbers come from the database, filled by the Python pipeline.
 - Python calculates every ratio, growth rate and valuation figure.
 - The LLM only plans, picks tools, interprets results and writes.
+- Code checks this before a note counts as finished. If a number isn't in the tool results, the AI rewrites the note once, then the backup model tries, then the visitor sees an error.
 - If a tool doesn't return a number, the agent says the data isn't available. It never estimates.
 
 ## Architecture
@@ -41,6 +42,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
   /db.ts                DB client
   /prompt.ts            System prompt
   /model.ts             Which AI model the agent uses
+  /check.ts             Safety check: every number in a note must be in the tool results. Tests: npm test
 /pipeline               Python
   universe.py           Ticker list, sectors, hand-made peer groups, hand-written cautions
   fetch.py              Pulls data from yfinance
@@ -50,8 +52,11 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
                         pipeline_runs. --show TITAN prints one company in full
   tests/                Pytest checks for compute.py
 /evals
-  questions.json        15 to 30 questions with known answers
-  run_evals.py          Calls the deployed API, scores the answers, writes /data/eval_results.json
+  questions.json        24 questions, including ones the agent should refuse or can't answer
+  run_evals.py          Asks the deployed site, scores the answers, writes /data/eval_results.json. Right answers are
+                        looked up in the database, not typed in. Skips the daily limit with a code made from the
+                        database password. --site tests another address, --only asks just some questions
+  tests/                Pytest checks for the scoring itself
 /.github/workflows/pipeline.yml   Daily pipeline run
 ```
 
@@ -113,7 +118,7 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - Say clearly when data is missing or looks odd. Mention any of the company's `notes` that affect the answer.
 - The tools show what changed, not why. Never state outside causes (competition, raw material prices) as facts. Any such idea goes in one sentence marked as not verified by this data.
 - Never give buy, sell or hold calls, price targets or personal advice. Give a valuation range, the drivers, key risks and "what would change the view".
-- Keep notes under 350 words (the prompt asks for 300, to leave room), structured as: Summary, Key numbers, Analysis, Risks, What would change the view.
+- Keep notes under 350 words (the prompt asks for 280, to leave room), structured as: Summary, Key numbers, Analysis, Risks, What would change the view.
 - Answer only about companies in the database. Decline other requests politely.
 
 ## Frontend
