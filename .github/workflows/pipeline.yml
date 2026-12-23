@@ -1,21 +1,31 @@
-# Runs the data pipeline on GitHub's computers.
+# Updates the data every weekday evening, on GitHub's computers.
+# If a run fails, GitHub emails you and the site keeps the last good data.
 name: Data pipeline
 
 on:
+  # 13:17 UTC is 6:47 pm in India, after NSE closes. GitHub is often a few
+  # minutes late, and busiest on the hour, hence the odd time.
+  schedule:
+    - cron: "17 13 * * 1-5"
   # Adds a "Run workflow" button on the repo's Actions tab.
   workflow_dispatch:
-  # Daily run. Turn this on once the pipeline works, otherwise it would fail
-  # (and email you) every day. 13:00 UTC is 6:30 pm in India, after NSE closes.
-  # schedule:
-  #   - cron: "0 13 * * 1-5"
+    inputs:
+      save:
+        description: Save to the database (untick to only test the download)
+        type: boolean
+        default: true
 
 # This job only needs to read the code.
 permissions:
   contents: read
 
+# Never two updates at once.
+concurrency: pipeline
+
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -26,8 +36,12 @@ jobs:
       - run: pip install -r pipeline/requirements.txt
       - name: Test the formulas
         run: python -m pytest pipeline
-      - name: Fetch, compute and load
+      - name: Fetch and compute only
+        if: github.event_name == 'workflow_dispatch' && !inputs.save
+        run: python pipeline/run.py
+      - name: Fetch, compute and save
+        if: github.event_name == 'schedule' || inputs.save
         run: python pipeline/run.py --save
         env:
-          # Set this in the repo under Settings > Secrets and variables > Actions.
+          # Set in the repo under Settings > Secrets and variables > Actions.
           DATABASE_URL: ${{ secrets.DATABASE_URL }}

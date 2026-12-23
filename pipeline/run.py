@@ -14,7 +14,9 @@ import compute
 import fetch
 from universe import ALL_TICKERS, COMPANIES, PEER_ONLY
 
-MIN_COMPANIES = 30  # fewer than this means something went badly wrong
+# Fewer than this means something went badly wrong, so nothing is saved.
+MIN_COMPANIES = 30
+MIN_WITH_PEERS = 95  # out of 106. Peer medians from too few peers would mislead
 
 
 # --- Printing -----------------------------------------------------------------
@@ -215,7 +217,7 @@ def main():
         else:
             print(f"\n{ticker} has no results.")
 
-    enough = len(ok) >= MIN_COMPANIES
+    enough = len(ok) >= MIN_COMPANIES and len(results) >= MIN_WITH_PEERS
     if options.save:
         tables = make_tables(data, results, valuations, prices)
         if not enough:  # keep yesterday's good data, but record the failure
@@ -233,7 +235,8 @@ def main():
         print("\nNot saved. Add --save once the database is set up.")
 
     if not enough:
-        sys.exit(f"Only {len(ok)} companies worked, expected at least {MIN_COMPANIES}.")
+        sys.exit(f"Too much is missing: {len(ok)} companies worked (need {MIN_COMPANIES}), "
+                 f"or {len(results)} with peers (need {MIN_WITH_PEERS}).")
 
 
 if __name__ == "__main__":
