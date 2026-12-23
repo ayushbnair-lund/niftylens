@@ -11,7 +11,7 @@
 - `examples.ts`: the example questions. Each needs a saved note (`agent_runs.is_example`). `POPULAR` is offered when someone asks for a company we have never heard of
 
 **`browser/`** runs on the visitor's own device
-- `find-company.ts`: works out which company a typed question is about, and whether it is covered. The agent's `search_company` uses it too
+- `find-company.ts`: works out which company a typed question is about, and whether it is covered. The agent's `search_company` uses it too, and `otherCompany` finds a second company named in a question
 - `sources.ts`: turns each "(Source: ...)" in a note into a number, and finds what that source said
 - `replay.ts`: plays back a saved run. Steps are real, only the pauses are made up
 - `followups.ts`: the three "Ask next" ideas. Plain rules, no AI
