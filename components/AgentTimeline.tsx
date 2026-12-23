@@ -4,7 +4,7 @@ import {
   Building2, Calculator, Check, ChartCandlestick, ChevronDown, FileSearch, Gauge, Landmark, Percent, Scale, Search, ShieldCheck, X,
   type LucideIcon,
 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { Step } from "@/lib/types";
 
@@ -25,18 +25,22 @@ const TOOLS: Record<string, { label: string; icon: LucideIcon }> = {
   check_numbers: { label: "Checking every number in the note", icon: ShieldCheck },
 };
 export const toolLabel = (tool: string) => TOOLS[tool]?.label ?? tool;
+export const toolIcon = (tool: string) => TOOLS[tool]?.icon ?? Search;
+export const TOOL_NAMES = Object.keys(TOOLS).filter((tool) => tool !== "check_numbers");
 
 export function AgentTimeline({
   steps,
   working = false,
   writing = false,
   ms,
+  title,
   action,
 }: {
   steps: Step[];
   working?: boolean;
   writing?: boolean;
   ms?: number; // how long the finished run took
+  title?: string; // shown instead of "Agent working"
   action?: ReactNode; // a button at the right end of the title bar
 }) {
   const waiting = steps.some((step) => step.summary === undefined);
@@ -44,7 +48,9 @@ export function AgentTimeline({
   return (
     <section aria-label="Agent steps" className="overflow-hidden rounded-xl border border-line bg-raise print:hidden">
       <header className="flex min-h-11 items-center justify-between gap-4 border-b border-line px-4 font-mono text-xs text-muted">
-        {working ? (
+        {working && title ? (
+          <p>{title}</p>
+        ) : working ? (
           <p>
             <span className="shimmer">Agent working</span>
             {steps.length > 0 && ` · step ${steps.length}`} · <Seconds />
@@ -57,6 +63,8 @@ export function AgentTimeline({
         )}
         {!working && action}
       </header>
+      {/* "user" means nothing slides for people who ask their device for less motion. */}
+      <MotionConfig reducedMotion="user">
       <ol className="px-4 py-4">
         {steps.map((step, index) => (
           <Row
@@ -73,6 +81,7 @@ export function AgentTimeline({
           />
         )}
       </ol>
+      </MotionConfig>
     </section>
   );
 }
@@ -87,7 +96,7 @@ function Row({ step, title, last }: { step?: Step; title?: string; last: boolean
   const text = title ?? toolLabel(step!.tool);
   return (
     <motion.li
-      initial={still ? false : { opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       className="relative grid grid-cols-[1.5rem_minmax(0,1fr)_auto] gap-x-3 pb-5 last:pb-0"
@@ -110,7 +119,7 @@ function Row({ step, title, last }: { step?: Step; title?: string; last: boolean
         )}
         {step?.summary !== undefined && (
           <motion.p
-            initial={still ? false : { opacity: 0 }}
+            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             className={`mt-0.5 text-pretty font-mono text-[13px] leading-5 ${failed ? "text-down-text" : "text-muted"}`}
           >

@@ -49,7 +49,7 @@ export function Sidebar() {
   const [research, ...others] = PAGES;
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-raise p-3 md:flex closed:w-[3.75rem] print:hidden">
-      <Link href="/app" className="flex h-9 items-center px-2.5 font-display text-xl font-extrabold tracking-tight">
+      <Link href="/app" className="flex h-9 items-center px-2.5 font-display text-xl font-bold tracking-tight">
         <span className="closed:sr-only">NiftyLens</span>
         <span aria-hidden="true" className="hidden closed:inline">N</span>
       </Link>

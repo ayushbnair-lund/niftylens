@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
   // The site moved under /app. Old links, such as those in the README, still work.
   async redirects() {
     return [
+      { source: "/favicon.ico", destination: "/icon.png", permanent: false }, // some browsers ask for it by this name
       { source: "/research/:ticker", destination: "/app/research/:ticker", permanent: false },
       { source: "/companies", destination: "/app/companies", permanent: false },
       { source: "/evals", destination: "/app/evals", permanent: false },

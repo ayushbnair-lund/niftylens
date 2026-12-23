@@ -24,7 +24,8 @@ const text = (value: unknown) => (typeof value === "string" ? value.trim() : "")
 
 // The research screen. [ticker] in the folder name is a blank that the web address
 // fills in, so this one file serves /app/research/TITAN.NS and every other company.
-// ?q= asks a question straight away, and ?run= opens a shared answer.
+// ?q= asks a question straight away, and ?run= opens a shared answer. Adding &live=1
+// to a question skips the saved example, so you watch the agent work it out.
 export default function ResearchPage({ params, searchParams }: Props) {
   // The company is only known when someone visits, so Next.js needs something
   // to show while it reads the database.
@@ -39,12 +40,13 @@ export default function ResearchPage({ params, searchParams }: Props) {
           </div>
         }
       >
-        {Promise.all([params, searchParams]).then(([{ ticker }, { q, run }]) => (
+        {Promise.all([params, searchParams]).then(([{ ticker }, { q, run, live }]) => (
           <Research
             key={`${ticker} ${q} ${run}`}
             ticker={decodeURIComponent(ticker).toUpperCase()}
             asked={text(q).slice(0, 300)}
             run={text(run)}
+            live={text(live) === "1"}
           />
         ))}
       </Suspense>
@@ -52,7 +54,7 @@ export default function ResearchPage({ params, searchParams }: Props) {
   );
 }
 
-async function Research({ ticker, asked, run }: { ticker: string; asked: string; run: string }) {
+async function Research({ ticker, asked, run, live }: { ticker: string; asked: string; run: string; live: boolean }) {
   const company = await getCompany(ticker);
   if (!company) {
     return (
@@ -83,6 +85,7 @@ async function Research({ ticker, asked, run }: { ticker: string; asked: string;
       asked={asked}
       example={example}
       run={run}
+      live={live}
       shared={shared}
       profile={<CompanyPane company={company} overview={overview} prices={prices} latest={years.at(-1)} />}
       charts={<FinancialCharts years={years} lender={company.kind === "lender"} />}

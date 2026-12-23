@@ -5,7 +5,7 @@ import { niceDate, percent, rupees } from "@/lib/format";
 // Compares today's price with the range each method gives, on one scale. Bankers call
 // this a football field chart. Every value was worked out by the pipeline.
 
-export function FootballField({ overview, dcf }: { overview: Overview; dcf?: Dcf }) {
+export function FootballField({ overview, dcf, brief = false }: { overview: Overview; dcf?: Dcf; brief?: boolean }) {
   const { price, by_method, fair_value_mid } = overview;
   const methods = by_method ?? [];
   const rows = [
@@ -24,10 +24,10 @@ export function FootballField({ overview, dcf }: { overview: Overview; dcf?: Dcf
 
   return (
     <figure className="break-inside-avoid">
-      <figcaption className="text-pretty text-sm text-muted">
+      <figcaption className={brief ? "sr-only" : "text-pretty text-sm text-muted"}>
         Each bar is the range one method gives per share. The gap in a bar is its middle value.
       </figcaption>
-      <div className="relative isolate mt-5 pt-7">
+      <div className={`relative isolate pt-7 ${brief ? "" : "mt-5"}`}>
         {/* Today's price: one line through every bar. */}
         <div aria-hidden="true" className="absolute inset-y-0 z-10 w-px bg-foreground" style={{ left: position(price) }}>
           <span className={`absolute top-0 whitespace-nowrap font-mono text-xs ${near ? "right-2" : "left-2"}`}>
@@ -39,7 +39,7 @@ export function FootballField({ overview, dcf }: { overview: Overview; dcf?: Dcf
             <div key={name}>
               {/* The dark background keeps the price line from crossing the words. */}
               <dt className="relative z-20 w-fit bg-background pr-2 text-sm">
-                {name} <span className="text-xs text-faint">{hint}</span>
+                {name} {!brief && <span className="text-xs text-faint">{hint}</span>}
               </dt>
               <dd>
                 {low == null || high == null ? (
@@ -61,7 +61,7 @@ export function FootballField({ overview, dcf }: { overview: Overview; dcf?: Dcf
           ))}
         </dl>
       </div>
-      <div className="mt-6 space-y-2 text-xs leading-5 text-muted">
+      <div className={brief ? "hidden" : "mt-6 space-y-2 text-xs leading-5 text-muted"}>
         {fair_value_mid != null && (
           <p>
             Averaging the peer methods gives {rupees(fair_value_mid)}, so the price is {percent(Math.abs(price / fair_value_mid - 1))}{" "}

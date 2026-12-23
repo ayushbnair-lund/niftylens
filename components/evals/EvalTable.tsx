@@ -11,7 +11,7 @@ import type { EvalResult } from "@/lib/evals";
 
 // The first sentence or two of an answer, without headings and sources.
 function opening(answer: string) {
-  const text = answer.replace(/^#+ .*$/gm, "").replace(/\s*\(Source: [^()]*\)/g, "").replace(/\s+/g, " ").trim();
+  const text = answer.replace(/^#+ .*$/gm, "").replace(/^\s*[*-] /gm, "").replace(/\s*\(Source: [^()]*\)/g, "").replace(/\s+/g, " ").trim();
   return text.length > 130 ? `${text.slice(0, 130).replace(/\s\S*$/, "")}…` : text;
 }
 

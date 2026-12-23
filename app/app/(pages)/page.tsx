@@ -11,9 +11,11 @@ import { getCompanies, getCompanyList, getDataStatus, getHills } from "@/lib/com
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-async function Ask() {
-  await connection(); // read the database on each visit, not when the site is built
-  return <AskBox companies={await getCompanyList()} />;
+// A question picked on the front page comes along as ?q= and is already typed in.
+async function Ask({ searchParams }: PageProps<"/app">) {
+  const [{ q }, companies] = await Promise.all([searchParams, getCompanyList()]);
+  const start = typeof q === "string" ? q.slice(0, 300) : "";
+  return <AskBox key={start} companies={companies} start={start} autoFocus={start !== ""} />;
 }
 
 async function Hills() {
@@ -28,7 +30,7 @@ async function Market() {
 }
 
 // The app's first page ("/app").
-export default function DashboardPage() {
+export default function DashboardPage(props: PageProps<"/app">) {
   return (
     <>
       <section className="relative -mx-4 -mt-8 px-4 pb-10 pt-14 sm:-mx-6 sm:-mt-10 sm:px-6 sm:pb-14 sm:pt-20">
@@ -42,7 +44,7 @@ export default function DashboardPage() {
           <h1 className="text-balance text-4xl [text-shadow:0_0_12px_#08090a,0_0_28px_#08090a] sm:text-5xl">What do you want to know?</h1>
           <div className="mt-8 min-h-28 text-left">
             <Suspense fallback={<div className="h-[3.75rem] rounded-full bg-surface" />}>
-              <Ask />
+              <Ask {...props} />
             </Suspense>
           </div>
         </div>

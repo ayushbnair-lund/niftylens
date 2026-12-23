@@ -10,10 +10,10 @@ import { openPalette } from "@/lib/palette";
 // The big question box. As you type a company's name it offers to finish it, and
 // once it knows which company you mean, it says so.
 
-export function AskBox({ companies, autoFocus = false }: { companies: Listed[]; autoFocus?: boolean }) {
+export function AskBox({ companies, autoFocus = false, start = "" }: { companies: Listed[]; autoFocus?: boolean; start?: string }) {
   const router = useRouter();
   const box = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(start);
 
   const typed = text.trim();
   const about = findCompany(typed, companies);

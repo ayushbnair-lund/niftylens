@@ -23,7 +23,7 @@ The owner (Ayush) is a finance student, not a developer. Explain what you're doi
 Why it's split this way: Yahoo Finance often blocks requests from cloud servers, so data is fetched by the pipeline and stored, never fetched live while a user waits. That also keeps the agent fast and the data auditable.
 
 ## Stack
-- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons), `motion` (animation), `d3-hierarchy` (lays out the market map)
+- No accounts. Interface: `cmdk` (command palette), `radix-ui` (menus, dialogs), `lucide-react` (icons), `motion` (animation), `d3-hierarchy` (lays out the market map). Front page only: `three` and `@react-three/fiber` (3D), `gsap` (scroll animation), `lenis` (smooth scrolling)
 - Excel: `write-excel-file`
 - Frontend and API: Next.js (App Router, TypeScript), Tailwind CSS, deployed on Vercel
 - Agent: Vercel AI SDK (`ai`, `@ai-sdk/google`), model `gemini-3.5-flash-lite` with `gemini-4-hydrogen` as backup (Google's free tier, set in `lib/model.ts`), tool calling, max 8 steps, streamed
@@ -35,7 +35,7 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
 ## Folder layout
 ```
 /app                    Next.js pages and API routes
-  /page.tsx             The front page. Stage 5 of UI_SPEC.md replaces it with the full landing page
+  /page.tsx             The front page. Ready-made, and refreshed from the database about once an hour
   /app/layout.tsx       The frame around the app: sidebar, top bar, phone tabs, command palette, disclaimer
   /app/(pages)          Ordinary pages, with some space around them and the disclaimer at the end. Names in
                         brackets are only folders: they don't appear in the web address
@@ -52,12 +52,17 @@ Why it's split this way: Yahoo Finance often blocks requests from cloud servers,
                         peers, valuation and sources. On a phone the conversation is the first tab
   /api/agent/route.ts   Agent endpoint (streaming)
   /api/export/[ticker]  Excel file for one company
+/components/landing     The front page. Terrain.tsx draws the 3D mountains: each ridge is one company's real share price.
+                        usePlayer.ts plays a saved run like a video. HowItWorks.tsx builds up as you scroll
 /components/research    The research screen. Workspace.tsx holds it together, ask.ts talks to the agent
 /components             MarketMap.tsx is the treemap, DitherRidges.tsx the dotted hills (their skyline is real prices)
 /components/shell       The app's frame. pages.ts lists every page once, for the sidebar, tabs and palette
 /lib
   /find-company.ts      Works out which company a typed question is about. /market.ts knows when NSE is open: add
                         its new holiday list each December. /palette.ts opens the command palette
+  /landing.ts           Everything the front page shows
+  /gsap.ts              Loads the scroll animation library after the page has drawn. /use-still.ts tells whether
+                        the visitor asked their device for less motion
   /evals.ts             Reads the two eval files for the pages
   /companies.ts         Figures for the pages. /format.ts turns them into text
   /runs.ts              Saves runs, counts the daily limit, and makes the codes in share links
@@ -175,10 +180,12 @@ Each tool returns data plus `source` and `as_of` fields. Numbers are returned as
 - In a note, each "(Source: ...)" the agent wrote is shown as a small number. Pointing at it shows the source and date, and clicking it opens the Sources tab at that source. A printout lists the sources at the end. The agent still writes sources in full, and the checks read that text.
 - Each step can be opened to see exactly what the tool returned.
 - Follow-up questions carry on the conversation. The browser sends only the codes of the earlier answers, and the server reads those answers from the database, so nobody can slip in made-up ones.
-- /app/research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it. ?run=... opens a saved answer. Its code can't be guessed, so only someone with the link can open it.
+- /app/research/TITAN.NS?q=... asks the question straight away, unless the company's saved example already answers it. Adding &live=1 asks the agent anyway. ?run=... opens a saved answer. Its code can't be guessed, so only someone with the link can open it.
 - Green and red mean gains, losses, pass and fail, and nothing else.
 - "Replay" on a finished note plays its steps again without using the AI.
 - The market map uses darker shades (`--map-...`) so white text is readable. They were checked for colour-blind readers.
+- The front page is the show and the app is the tool: big animation belongs on the front page only. Everything on it is real: prices, counts, saved runs. Each animation has a still version for people who ask for less motion.
+- `three` stays at 0.182: newer versions make `@react-three/fiber` print a warning in the browser.
 - Orange is only for things that are live, clickable or data. Chart shapes use a slightly darker orange (#EC6A2C). Buttons and fields are pills, panels have 12px corners. No spinners: use `Skeleton`.
 - "What is it worth?" shows the 52-week range, peer fair value and DCF on one scale against today's price.
 - "Download as PDF" via print styles.

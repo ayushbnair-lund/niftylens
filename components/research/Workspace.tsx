@@ -44,6 +44,7 @@ export function Workspace({
   example,
   shared,
   run,
+  live,
   profile,
   charts,
   peers,
@@ -54,6 +55,7 @@ export function Workspace({
   example?: SavedRun; // this company's saved example, if it has one
   run: string; // the code in a share link: ?run=...
   shared?: SavedRun; // and the run it stands for
+  live: boolean; // don't use the saved example, ask the agent
   profile: ReactNode;
   charts: ReactNode;
   peers: ReactNode;
@@ -62,7 +64,7 @@ export function Workspace({
   const { ticker, name, kind } = company;
   // A question in the web address is asked straight away, unless the saved example
   // already answers it.
-  const exampleFits = example && asked && simplify(example.question) === simplify(asked);
+  const exampleFits = !live && example && asked && simplify(example.question) === simplify(asked);
   const [turns, setTurns] = useState<Turn[]>(() =>
     shared ? [fromSaved(shared, "Saved run")] : exampleFits ? [fromSaved(example, "Saved example")] : [],
   );
